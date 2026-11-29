@@ -106,4 +106,4 @@ The API integration tests start an in-process **PGlite** server, speaking the re
 - Stop it with Ctrl+C rather than killing the process: an abrupt kill can leave the folder unable to start ("PGlite failed to initialize properly").
 - If that happens, move the folder aside (do not delete it if you want to inspect it) and start again; a fresh, empty database is created. Example: `mv apps/api/.pglite apps/api/.pglite-broken-$(date +%Y%m%d)`. These copies are ignored by Git.
 - An earlier dev database is kept in `apps/api/.pglite-broken-20261129-2152`.
-- Local test account in the current dev database (local development only, not a real person): `dokimi@freshhome.test` / `dev-test-password-2026`. Create a super admin with `npm run admin:provision` (see BILLING_AND_ADMIN.md).
+- Test accounts are not kept in this repository. Sign up locally to make one, and choose a password you use nowhere else. Create a super admin with `npm run admin:provision` (see BILLING_AND_ADMIN.md).

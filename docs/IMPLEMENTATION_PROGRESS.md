@@ -14,7 +14,7 @@ _Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
   - `-- --admin=email` creates the super admin with the same settings; Ctrl+C shuts the database down cleanly.
   - Guide: docs/PHONE_TESTING.md. Verified locally (app started, health 200, admin link printed); **not yet run inside a real codespace or on phones**.
 - **Readiness check for later (Railway):** `npm run preflight -w @freshhome/api -- --target=staging|production`, covering environment (https URL, secrets, Stripe test/live, webhook, SMTP, push, Open Food Facts user agent) and database (migrations, super admin 2FA, business details, Stripe price links). It never prints secret values; 4 unit tests.
-- **Note:** the GitHub repository was created as **public**. Make it private in GitHub → Settings → Danger Zone → Change visibility if the code should not be visible.
+- **Note:** the repository is **public** by the owner's decision. Never commit passwords (test ones included), keys or customer data. The first two commits contain the password of a local test account, since removed from the docs; never reuse it.
 
 ## Earlier round: in-app legal texts and recorded acceptance ✅
 
