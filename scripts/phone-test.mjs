@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * Runs the complete app (database + API + installable PWA) for testing on real phones,
+ * free, inside a GitHub Codespace — or on this computer for a quick local look.
+ *
+ *   npm run phone-test
+ *
+ * - Builds everything if needed.
+ * - Generates test-only secrets once (kept in .phone-test/, ignored by Git).
+ * - E-mails are not sent: verification and invitation links are printed here.
+ * - Payments are off (no Stripe keys): use the super admin's Family household and
+ *   invite your testers with an invitation code (members need no plan).
+ * - Data persists in apps/api/.pglite while the codespace exists.
+ */
+import { execSync, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const api = path.join(root, 'apps/api');
+const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit' });
+
+// ---- 1. Public address (Codespaces gives an https URL per forwarded port)
+const cs = process.env.CODESPACE_NAME;
+const domain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ?? 'app.github.dev';
+const publicUrl = cs ? `https://${cs}-3000.${domain}` : 'http://localhost:3000';
+
+// ---- 2. Test-only secrets, generated once and kept out of Git
+const secretsDir = path.join(root, '.phone-test');
+const secretsFile = path.join(secretsDir, 'secrets.json');
+mkdirSync(secretsDir, { recursive: true });
+let secrets = existsSync(secretsFile) ? JSON.parse(readFileSync(secretsFile, 'utf8')) : null;
+if (!secrets) {
+  const webpush = await import('web-push');
+  const keys = (webpush.default ?? webpush).generateVAPIDKeys();
+  secrets = {
+    JWT_ACCESS_SECRET: randomBytes(48).toString('base64url'),
+    TOTP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    WEB_PUSH_PUBLIC_KEY: keys.publicKey,
+    WEB_PUSH_PRIVATE_KEY: keys.privateKey,
+  };
+  writeFileSync(secretsFile, JSON.stringify(secrets, null, 2), { mode: 0o600 });
+  console.log('Generated test-only secrets in .phone-test/secrets.json (not committed).');
+}
+
+// ---- 3. Build if needed
+if (!existsSync(path.join(root, 'packages/shared/dist/index.js'))) run('npm run build -w @freshhome/shared');
+if (!existsSync(path.join(api, 'dist/src/main.js'))) run('npm run build -w @freshhome/api');
+if (!existsSync(path.join(root, 'apps/mobile/dist/index.html')) || process.argv.includes('--rebuild')) run('npm run build:web -w mobile');
+
+// ---- 4. Start the database, then the API (which serves the PWA)
+const env = {
+  ...process.env,
+  NODE_ENV: 'development',
+  APP_ENV: 'development',
+  DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable',
+  DATABASE_POOL_MAX: '5',
+  APP_PUBLIC_URL: publicUrl,
+  // https in Codespaces → the session cookie must be Secure.
+  COOKIE_SECURE: cs ? 'true' : 'false',
+  MAIL_DRIVER: 'log',
+  WEB_DIST_DIR: path.join(root, 'apps/mobile/dist'),
+  OFF_USER_AGENT: 'FreshHome/0.1 phone-test (github.com)',
+  REMINDER_TICK_SECONDS: '300',
+  ...secrets,
+};
+for (const k of ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) delete env[k];
+
+const waitFor = (port) =>
+  new Promise((resolve) => {
+    const tryOnce = () => net.connect(port, '127.0.0.1').on('connect', function () { this.end(); resolve(); }).on('error', () => setTimeout(tryOnce, 500));
+    tryOnce();
+  });
+
+// Admin mode (second terminal, while the app runs): npm run phone-test -- --admin=you@example.com
+const adminArg = process.argv.find((a) => a.startsWith('--admin='));
+if (adminArg) {
+  const running = await new Promise((r) => net.connect(5432, '127.0.0.1').on('connect', function () { this.end(); r(true); }).on('error', () => r(false)));
+  if (!running) {
+    console.error('Start the app first (npm run phone-test in another terminal), then run this again.');
+    process.exit(1);
+  }
+  runAdmin('node dist/src/cli/provision-admin.js', api);
+  process.exit(0);
+}
+function runAdmin(cmd, cwd) {
+  execSync(cmd, { cwd, stdio: 'inherit', env: { ...env, SUPERADMIN_EMAIL: adminArg?.slice('--admin='.length) } });
+}
+
+const db = spawn(process.execPath, ['scripts/pglite-dev.mjs'], { cwd: api, env, stdio: ['ignore', 'inherit', 'inherit'] });
+await waitFor(5432);
+const server = spawn(process.execPath, ['dist/src/main.js'], { cwd: api, env, stdio: ['ignore', 'pipe', 'inherit'] });
+server.stdout.on('data', (b) => {
+  const s = b.toString();
+  process.stdout.write(s);
+  // Make e-mail links easy to spot: they are how testers verify their address.
+  for (const m of s.matchAll(/(https?:\/\/\S+(?:verify-email|reset-password|join)\S*)/g)) console.log(`\n  📧  LINK: ${m[1]}\n`);
+});
+await waitFor(3000);
+
+// ---- 5. Make the port reachable from phones without a GitHub login
+if (cs) {
+  try {
+    execSync(`gh codespace ports visibility 3000:public -c ${cs}`, { stdio: 'ignore' });
+  } catch {
+    console.log('Could not make port 3000 public automatically: in the PORTS tab, right-click 3000 → Port Visibility → Public.');
+  }
+}
+
+console.log(`
+──────────────────────────────────────────────────────────────
+ FreshHome is running for phone testing
+ Open on your phones:  ${publicUrl}
+ First time? See docs/PHONE_TESTING.md (admin account, inviting testers).
+ E-mails are not sent: verification links appear above as 📧 LINK.
+ Stop: Ctrl+C (wait for "stopped" so the database closes cleanly).
+──────────────────────────────────────────────────────────────
+`);
+
+let stopping = false;
+const stop = () => {
+  if (stopping) return;
+  stopping = true;
+  server.kill('SIGTERM');
+  // Give the database time to shut down cleanly (an abrupt kill can corrupt it).
+  setTimeout(() => db.kill('SIGINT'), 1500);
+  db.on('exit', () => {
+    console.log('stopped');
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 10_000);
+};
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);

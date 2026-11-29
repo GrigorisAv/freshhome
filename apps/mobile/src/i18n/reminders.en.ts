@@ -1,0 +1,48 @@
+import type remindersEl from './reminders.el';
+
+const remindersEn: typeof remindersEl = {
+  title: 'Notification settings',
+  rowTitle: 'Notification settings',
+  intro: 'Reminders appear under "Notifications" in the app and, if you turn it on, as a notification on your device.',
+  expiry: 'Expiry reminders',
+  expiryOn: 'Daily summary of what is expiring',
+  expiryHint: 'One notification a day, only when something is expiring.',
+  days: 'Include items',
+  day: {
+    '7': '7 days before',
+    '3': '3 days before',
+    '1': 'The day before',
+    '0': 'On the day',
+  },
+  daysNone: 'Choose at least one day.',
+  time: 'Summary time',
+  timeHint: 'Household time ({{tz}}).',
+  lowStock: 'Also mention items running low',
+  quiet: 'Quiet hours',
+  quietOn: 'No notifications at night',
+  quietHint: 'Anything due during these hours is sent when they end.',
+  quietFrom: 'From',
+  quietTo: 'Until',
+  timeInvalid: 'Enter a time like 22:00.',
+  device: 'Notifications on this device',
+  push: {
+    enabled: 'On for this device.',
+    available: 'Turn them on to see reminders even when the app is closed.',
+    denied: 'Your browser has blocked notifications for FreshHome. Allow them in the browser’s settings for this site.',
+    unsupported: 'This browser does not support notifications. Reminders will appear under "Notifications" in the app.',
+    iosInstall: 'On iPhone/iPad, notifications only work after adding FreshHome to the Home Screen (iOS 16.4 or later).',
+    notConfigured: 'Device notifications are not set up on the server yet. Reminders appear under "Notifications" in the app.',
+    enable: 'Turn on',
+    disable: 'Turn off on this device',
+    test: 'Send a test notification',
+    testSent: 'Sent. It should appear in a few seconds.',
+    testNone: 'No active device to send to.',
+    howToInstall: 'How to install',
+  },
+  trialNote: 'Free-trial reminders (7, 3 and 1 day before it ends) and budget alerts are always sent, so you are never charged without notice.',
+  save: 'Save',
+  saved: 'Settings saved',
+  open: 'Open',
+};
+
+export default remindersEn;

@@ -1,0 +1,35 @@
+﻿<!DOCTYPE html>
+<html lang="el" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover enables env(safe-area-inset-*) on notched iPhones and Android cut-outs -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>FreshHome</title>
+    <meta name="description" content="Έξυπνες λίστες σούπερ μάρκετ, budget, απόθεμα σπιτιού και εβδομαδιαίο πρόγραμμα γευμάτων — για εσάς και την οικογένεια." />
+    <meta name="application-name" content="FreshHome" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F8F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101512" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <!-- iOS: home-screen icon and standalone behaviour (iOS reads these, not the manifest icons) -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FreshHome" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <style>
+      html, body, #root { height: 100%; }
+      body { margin: 0; background: #F7F8F5; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+      @media (prefers-color-scheme: dark) { body { background: #101512; } }
+      #root { display: flex; flex-direction: column; }
+      noscript { display: block; padding: 24px; font: 16px/1.4 system-ui, sans-serif; color: #17211B; }
+    </style>
+  </head>
+  <body>
+    <noscript>Το FreshHome χρειάζεται JavaScript. Ενεργοποιήστε το στον browser σας. · FreshHome needs JavaScript enabled.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

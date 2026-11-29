@@ -1,0 +1,6 @@
+# Keep Unix line endings in the repository and working tree: the app runs on Linux (Codespaces, Railway).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary

@@ -1,0 +1,25 @@
+{
+  "name": "freshhome",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FreshHome — smart household grocery, inventory and expiration management",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @freshhome/shared",
+    "typecheck": "npm run build:shared && npm run typecheck -w @freshhome/shared && npm run typecheck -w @freshhome/api && npm run typecheck -w mobile",
+    "test": "npm run build:shared && npm run test -w @freshhome/shared && npm run test -w @freshhome/api",
+    "api:dev": "npm run start:dev -w @freshhome/api",
+    "mobile:start": "npm run start -w mobile",
+    "phone-test": "node scripts/phone-test.mjs"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}

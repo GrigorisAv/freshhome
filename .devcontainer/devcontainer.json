@@ -1,0 +1,20 @@
+{
+  // GitHub Codespaces: a free way to run FreshHome for phone testing (no hosting costs).
+  // After the codespace opens, run:  npm run phone-test
+  "name": "FreshHome (phone testing)",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": { "cpus": 2 },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "FreshHome app", "onAutoForward": "notify" },
+    "5432": { "label": "Dev database (internal)", "onAutoForward": "ignore" }
+  },
+  "postCreateCommand": "npm ci",
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/PHONE_TESTING.md"] }
+  }
+}

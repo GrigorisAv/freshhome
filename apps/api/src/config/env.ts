@@ -1,0 +1,112 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  /** development | staging | production — shown in admin, used to guard live payments. */
+  APP_ENV: z.enum(['development', 'staging', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z.string().min(1),
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(60),
+  /** Session length when "remember me" is off. */
+  SHORT_SESSION_HOURS: z.coerce.number().int().positive().default(24),
+  CORS_ORIGINS: z.string().default(''),
+  /** Public base URL of the PWA, e.g. https://app.freshhome.gr — used in e-mails and Stripe redirects. */
+  APP_PUBLIC_URL: z.string().url().default('http://localhost:8081'),
+  /** Secure cookies require HTTPS; defaults on in production. */
+  COOKIE_SECURE: bool.optional(),
+  /** log: development only (prints to the console). smtp: any provider (Brevo, Postmark, Amazon SES, Mailgun, Resend…). */
+  MAIL_DRIVER: z.enum(['log', 'disabled', 'smtp']).default('log'),
+  MAIL_FROM: z.string().default('FreshHome <no-reply@example.com>'),
+  /** Optional address replies should go to (e.g. your support inbox). */
+  MAIL_REPLY_TO: z.string().email().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  /** true for port 465 (implicit TLS); with 587 the connection is upgraded with STARTTLS (required). */
+  SMTP_SECURE: bool.optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  APPLE_BUNDLE_ID: z.string().optional(),
+  INVITE_TTL_HOURS: z.coerce.number().int().positive().default(72),
+  THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
+  AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
+  /** 32 bytes, base64. Encrypts TOTP secrets at rest. Required in production. */
+  TOTP_ENCRYPTION_KEY: z.string().optional(),
+  /** Directory of the built PWA (expo export). Served by the API in production. */
+  WEB_DIST_DIR: z.string().optional(),
+
+  // Billing (Stripe). Test keys only until live mode is explicitly approved.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Must be set to "true" in addition to an sk_live_ key — a deliberate second switch. */
+  STRIPE_LIVE_MODE_APPROVED: bool.default(false),
+  PAYMENT_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(3),
+
+  // Super administrator provisioning (see `npm run admin:provision`).
+  SUPERADMIN_EMAIL: z.string().email().optional(),
+  /** Admin endpoints require TOTP; can only be relaxed outside production for local development. */
+  ADMIN_REQUIRE_MFA: bool.default(true),
+
+  // Reminders (expiry digest, trial reminders). Runs inside the API; safe with several instances (DB-deduplicated).
+  REMINDERS_ENABLED: bool.optional(),
+  REMINDER_TICK_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+  // Web Push (VAPID). Generate once with `npx web-push generate-vapid-keys`; push is off until both are set.
+  WEB_PUSH_PUBLIC_KEY: z.string().optional(),
+  WEB_PUSH_PRIVATE_KEY: z.string().optional(),
+  /** Contact for push services, e.g. mailto:support@your-domain. */
+  WEB_PUSH_SUBJECT: z.string().default('mailto:no-reply@example.com'),
+
+  // Open Food Facts (barcode lookups). Their API asks for an identifying User-Agent with a contact.
+  OFF_BASE_URL: z.string().url().default('https://world.openfoodfacts.org'),
+  OFF_USER_AGENT: z.string().default('FreshHome/0.1 (set OFF_USER_AGENT with a contact address)'),
+});
+
+export type Env = z.infer<typeof envSchema> & { cookieSecure: boolean; totpKey: Buffer; stripeMode: 'disabled' | 'test' | 'live'; remindersEnabled: boolean };
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  const e = parsed.data;
+  const prod = e.NODE_ENV === 'production';
+  if (prod && e.MAIL_DRIVER === 'log') e.MAIL_DRIVER = 'disabled'; // never log tokens in production
+  if (e.MAIL_DRIVER === 'smtp') {
+    if (!e.SMTP_HOST || !e.SMTP_USER || !e.SMTP_PASS) throw new Error('MAIL_DRIVER=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASS');
+    if (prod && /@example\.(com|org|net)/i.test(e.MAIL_FROM)) throw new Error('Set MAIL_FROM to an address on your own (verified) domain');
+  }
+  if (prod && !e.ADMIN_REQUIRE_MFA) throw new Error('ADMIN_REQUIRE_MFA cannot be disabled in production');
+
+  let totpKey: Buffer;
+  if (e.TOTP_ENCRYPTION_KEY) {
+    totpKey = Buffer.from(e.TOTP_ENCRYPTION_KEY, 'base64');
+    if (totpKey.length !== 32) throw new Error('TOTP_ENCRYPTION_KEY must be 32 bytes, base64-encoded');
+  } else if (prod) {
+    throw new Error('TOTP_ENCRYPTION_KEY is required in production');
+  } else {
+    totpKey = createHash('sha256').update(`totp:${e.JWT_ACCESS_SECRET}`).digest(); // dev/test only
+  }
+
+  let stripeMode: Env['stripeMode'] = 'disabled';
+  if (e.STRIPE_SECRET_KEY?.startsWith('sk_test_') || e.STRIPE_SECRET_KEY?.startsWith('rk_test_')) stripeMode = 'test';
+  if (e.STRIPE_SECRET_KEY?.startsWith('sk_live_') || e.STRIPE_SECRET_KEY?.startsWith('rk_live_')) {
+    if (!e.STRIPE_LIVE_MODE_APPROVED) throw new Error('A live Stripe key is configured but STRIPE_LIVE_MODE_APPROVED is not "true".');
+    stripeMode = 'live';
+  }
+
+  if (!!e.WEB_PUSH_PUBLIC_KEY !== !!e.WEB_PUSH_PRIVATE_KEY) throw new Error('Set both WEB_PUSH_PUBLIC_KEY and WEB_PUSH_PRIVATE_KEY, or neither');
+  // Off in tests (they drive the scheduler explicitly); on elsewhere unless disabled.
+  const remindersEnabled = e.REMINDERS_ENABLED ?? e.NODE_ENV !== 'test';
+
+  return { ...e, cookieSecure: e.COOKIE_SECURE ?? prod, totpKey, stripeMode, remindersEnabled };
+}
+
+export const ENV = Symbol('ENV');
