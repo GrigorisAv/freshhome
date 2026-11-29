@@ -12,3 +12,4 @@ backups/
 .expo/
 apps/mobile/.expo/
 *.tsbuildinfo
+.claude/settings.local.json

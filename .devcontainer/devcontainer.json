@@ -14,6 +14,8 @@
     "5432": { "label": "Dev database (internal)", "onAutoForward": "ignore" }
   },
   "postCreateCommand": "npm ci",
+  // Starts the app by itself each time the codespace is opened; the phone link is printed in the terminal.
+  "postAttachCommand": "npm run phone-test",
   "customizations": {
     "codespaces": { "openFiles": ["docs/PHONE_TESTING.md"] }
   }

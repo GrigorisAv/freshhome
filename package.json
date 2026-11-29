@@ -16,7 +16,9 @@
     "test": "npm run build:shared && npm run test -w @freshhome/shared && npm run test -w @freshhome/api",
     "api:dev": "npm run start:dev -w @freshhome/api",
     "mobile:start": "npm run start -w mobile",
-    "phone-test": "node scripts/phone-test.mjs"
+    "phone-test": "node scripts/phone-test.mjs",
+    "sync": "node scripts/sync.mjs",
+    "sync:watch": "node scripts/sync.mjs --watch"
   },
   "allowScripts": {
     "prisma@7.10.1": true,

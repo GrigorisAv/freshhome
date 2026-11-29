@@ -8,7 +8,7 @@ Nothing here is real yet: **no payments, no real e-mails**, test-only secrets. Y
 
 1. On GitHub, open the repository → green **Code** button → **Codespaces** → **Create codespace on main**.
 2. Wait for it to finish setting up (it installs dependencies the first time; a few minutes).
-3. In the terminal at the bottom, run:
+3. The app starts by itself. If it does not, run this in the terminal at the bottom:
 
    ```
    npm run phone-test

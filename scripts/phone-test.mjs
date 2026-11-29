@@ -90,6 +90,13 @@ function runAdmin(cmd, cwd) {
   execSync(cmd, { cwd, stdio: 'inherit', env: { ...env, SUPERADMIN_EMAIL: adminArg?.slice('--admin='.length) } });
 }
 
+// Reopening the codespace runs this again: never start a second copy on the same database.
+const alreadyUp = await new Promise((r) => net.connect(3000, '127.0.0.1').on('connect', function () { this.end(); r(true); }).on('error', () => r(false)));
+if (alreadyUp) {
+  console.log(`FreshHome is already running. Open on your phones:  ${publicUrl}`);
+  process.exit(0);
+}
+
 const db = spawn(process.execPath, ['scripts/pglite-dev.mjs'], { cwd: api, env, stdio: ['ignore', 'inherit', 'inherit'] });
 await waitFor(5432);
 const server = spawn(process.execPath, ['dist/src/main.js'], { cwd: api, env, stdio: ['ignore', 'pipe', 'inherit'] });
