@@ -2,7 +2,21 @@
 
 _Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: in-app legal texts and recorded acceptance ✅
+## Latest round: GitHub + free phone testing (launch prep, part 1) ✅
+
+- **Owner decision:** test on real phones for free first; Railway, Stripe and the e-mail provider later.
+- **Project moved** to a permanent folder (Desktopreshhome-app). The temporary session folder is gone from the workflow.
+- **Git:** repository on GitHub (GrigorisAv/freshhome), branch main. Commits use the GitHub noreply address (repository-level config). `.gitattributes` keeps LF line endings (the app runs on Linux). Before the first commit, a dry run and secret scan confirmed no .env, databases, test keys or backups are included.
+- **Free phone testing with GitHub Codespaces:** `.devcontainer/devcontainer.json` (Node 24, GitHub CLI, port 3000) and `npm run phone-test`:
+  - builds if needed and generates test-only secrets once (`.phone-test/`, ignored);
+  - runs the database and the API with the PWA on the codespace https URL, with Secure cookies;
+  - makes port 3000 public for phones; e-mail links are printed as 📧 LINK; payments are off;
+  - `-- --admin=email` creates the super admin with the same settings; Ctrl+C shuts the database down cleanly.
+  - Guide: docs/PHONE_TESTING.md. Verified locally (app started, health 200, admin link printed); **not yet run inside a real codespace or on phones**.
+- **Readiness check for later (Railway):** `npm run preflight -w @freshhome/api -- --target=staging|production`, covering environment (https URL, secrets, Stripe test/live, webhook, SMTP, push, Open Food Facts user agent) and database (migrations, super admin 2FA, business details, Stripe price links). It never prints secret values; 4 unit tests.
+- **Note:** the GitHub repository was created as **public**. Make it private in GitHub → Settings → Danger Zone → Change visibility if the code should not be visible.
+
+## Earlier round: in-app legal texts and recorded acceptance ✅
 
 - **The texts are drafts and must be reviewed by a lawyer before launch.** I wrote them from how the app actually works, and they are not legal advice.
 - **Texts** (`apps/mobile/src/legal/content.el.ts`, with an English translation in which the Greek prevails):
@@ -360,6 +374,7 @@ _Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-1. Lawyer review of the legal texts; fill in the business details (admin → Ρυθμίσεις → Νομικά).
-2. Launch preparation: Git repository, Railway staging, Stripe test keys, e-mail provider, real-device checks (LAUNCH_CHECKLIST.md).
+1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
+2. Lawyer review of the legal texts; fill in the business details (admin → Ρυθμίσεις → Νομικά).
+3. Railway staging (preflight check), then Stripe test keys and the e-mail provider. Launch preparation: Git repository, Railway staging, Stripe test keys, e-mail provider, real-device checks (LAUNCH_CHECKLIST.md).
 3. Landing, pricing and legal pages; production e-mail provider.
