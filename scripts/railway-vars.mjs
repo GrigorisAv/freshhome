@@ -39,7 +39,12 @@ const lines = [
   `WEB_PUSH_SUBJECT=mailto:${email}`,
   `OFF_USER_AGENT=FreshHome/0.1 (${email})`,
   'STRIPE_LIVE_MODE_APPROVED=false',
-  '# E-mail (docs/RAILWAY_STAGING.md §7): MAIL_DRIVER=api, MAIL_API_PROVIDER=brevo|resend|postmark, MAIL_API_KEY, MAIL_FROM, MAIL_REPLY_TO',
+  '# E-mail (docs/RAILWAY_STAGING.md → Connecting e-mail). Remove the # once you have the Brevo key:',
+  '# MAIL_DRIVER=api',
+  '# MAIL_API_PROVIDER=brevo',
+  '# MAIL_API_KEY=<Brevo API key, xkeysib-...>',
+  `# MAIL_FROM=FreshHome <${email}>`,
+  `# MAIL_REPLY_TO=${email}`,
   '# Add later (Stripe TEST keys): STRIPE_SECRET_KEY=sk_test_..., STRIPE_WEBHOOK_SECRET=whsec_...',
 ];
 console.log(lines.join('\n'));
