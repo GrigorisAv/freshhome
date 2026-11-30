@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { createListSchema } from '@freshhome/shared';
 import { Badge, Chip } from '@/components/admin/AdminKit';
-import { QuickAddFab } from '@/components/lists/QuickAddFab';
 import { AppText, Button, Card, Icon, InlineAlert, Screen, Skeleton, TextField } from '@/components/ui';
 import { errorMessage } from '@/lib/errors';
 import { formatCurrency } from '@/lib/format';
@@ -44,7 +43,6 @@ export default function ListsTab() {
     create.mutate(v.data.name);
   };
 
-  const defaultList = lists.data?.find((l) => l.isDefault);
 
   return (
     <View style={{ flex: 1 }}>
@@ -52,7 +50,6 @@ export default function ListsTab() {
         wide
         title={t('lists.title')}
         tabBarInset
-        fabInset={!readOnly}
         refreshing={lists.isRefetching}
         onRefresh={() => void lists.refetch()}
         headerRight={!readOnly ? <Button title={t('lists.newList')} icon="add" size="md" variant="secondary" fullWidth={false} onPress={() => setCreating((v) => !v)} /> : undefined}
@@ -112,7 +109,6 @@ export default function ListsTab() {
           );
         })}
       </Screen>
-      {!readOnly ? <QuickAddFab listId={defaultList?.id} /> : null}
     </View>
   );
 }

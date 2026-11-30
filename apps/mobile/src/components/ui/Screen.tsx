@@ -1,4 +1,3 @@
-import { useIsFocused } from 'expo-router';
 import { type PropsWithChildren, type ReactNode, useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -14,8 +13,6 @@ export interface ScreenProps {
   scroll?: boolean;
   /** Extra bottom padding for screens under the tab bar. */
   tabBarInset?: boolean;
-  /** The screen shows the floating quick-add button: keep room so it never covers the last content. */
-  fabInset?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   keyboard?: boolean;
@@ -31,7 +28,6 @@ export function Screen({
   headerTop,
   scroll = true,
   tabBarInset,
-  fabInset,
   refreshing,
   onRefresh,
   keyboard,
@@ -40,14 +36,17 @@ export function Screen({
 }: PropsWithChildren<ScreenProps>) {
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
-  const enter = useScreenEnter();
+  // Tab screens are animated by the tab navigator (a shift between the two tabs); pages opened on top slide in here.
+  const enter = useScreenEnter(!tabBarInset);
 
   const header =
     title || headerTop ? (
       <View style={{ gap: space.xs, marginBottom: space.lg }}>
         {headerTop}
         {title ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+          // Wraps when the title and the action don't fit side by side (long Greek labels on a narrow phone):
+          // the action moves under the title instead of running off the screen.
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, rowGap: space.md }}>
             <AppText variant="title1" accessibilityRole="header" style={{ flexShrink: 1 }}>
               {title}
             </AppText>
@@ -65,8 +64,7 @@ export function Screen({
   const contentStyle = {
     paddingTop: insets.top + space.lg,
     paddingHorizontal: space.lg,
-    // The quick-add button is 60pt tall and sits 16pt above the tab bar: keep it clear of the last card.
-    paddingBottom: insets.bottom + Math.max(tabBarInset ? 96 : space.xxl, fabInset ? 16 + 60 + space.xl : 0),
+    paddingBottom: insets.bottom + (tabBarInset ? 96 : space.xxl),
     gap: space.xl,
     maxWidth: wide ? 1200 : 720,
     width: '100%' as const,
@@ -102,25 +100,19 @@ export function Screen({
 }
 
 /**
- * Page transition: every time a screen comes into view (opened, or its tab is selected again)
- * the content fades in and rises 12pt over 260ms. Short and calm, so it never delays the user;
- * switched off when the device asks for reduced motion.
+ * Opening a page: it slides in from the right (24pt) while fading in, 240ms, like a native push.
+ * It starts at 35% opacity rather than 0, so there is never a blank flash of the background
+ * (most noticeable in dark mode). Runs once when the page opens; off with reduced motion.
  */
-function useScreenEnter() {
-  const focused = useIsFocused();
+function useScreenEnter(enabled: boolean) {
   const reduced = useReducedMotion();
-  const progress = useSharedValue(reduced ? 1 : 0);
+  const animate = enabled && !reduced;
+  const progress = useSharedValue(animate ? 0 : 1);
   useEffect(() => {
-    if (!focused) return;
-    if (reduced) {
-      progress.value = 1;
-      return;
-    }
-    progress.value = 0;
-    progress.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
-  }, [focused, reduced, progress]);
+    if (animate) progress.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) });
+  }, [animate, progress]);
   return useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 12 }],
+    opacity: 0.35 + 0.65 * progress.value,
+    transform: [{ translateX: (1 - progress.value) * 24 }],
   }));
 }

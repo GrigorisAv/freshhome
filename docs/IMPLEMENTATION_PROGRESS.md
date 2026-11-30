@@ -2,7 +2,16 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: new icon, page transitions, quick-add button fix ✅
+## Latest round: transitions and quick-add, second pass (owner feedback on a real iPhone) ✅
+
+- **Owner's recording:** on each tab change the new screen flashed in from transparent (a blank frame, very visible in dark mode); the floating + still covered cards while scrolling; "Προσθήκη αγοράς" ran off the right edge of Οικονομικά.
+- **Tabs:** the tab navigator's own `shift` transition (fade on wide screens): the old and new screens cross-fade and shift slightly toward the tab tapped, so both move together with no blank frame. The per-screen focus animation was removed from tab screens.
+- **Pages opened on top** (a list, pantry, settings…): slide in 24pt from the right over 240ms, starting at 35% opacity (no flash). Off with reduced motion.
+- **Quick-add:** no longer floating. A 48pt round + button sits in the Home header next to the greeting, where it can never cover content. It was removed from Λίστες, where the list cards already open the list.
+- **Header actions wrap:** when a title and its action button don't fit on one line, the button moves under the title (`Screen` header uses flex-wrap). This fixes "Προσθήκη αγοράς" and any other long label.
+- **Verified** in the browser in dark mode at iPhone 13 size: Home header with +; Οικονομικά button inside the screen; frame captures of a tab change (cross-fade, no blank frame) and of opening a list (slide-in). Mobile typecheck clean.
+
+## Earlier round: new icon, page transitions, quick-add button fix ✅
 
 - **New app icon (owner's choice "A"):** a white house with a green leaf inside, on the green gradient. One set of shapes drives every icon (`apps/mobile/scripts/generate-icons.mjs`: 192/512, maskable, iPhone touch icon, favicon, and a one-colour notification badge with the leaf cut out) and the in-app logo (`src/components/ui/BrandMark.tsx`: welcome screen, desktop sidebar, admin sidebar). Installed PWAs pick up the new icon when the browser refreshes the manifest; iPhones may need the app re-added to the Home Screen.
 - **Page transitions:** every screen fades in and rises 12pt over 260ms whenever it comes into view, including when a tab is selected again (`Screen.tsx`, Reanimated). Switched off when the device asks for reduced motion.
