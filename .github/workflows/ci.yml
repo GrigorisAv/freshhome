@@ -1,0 +1,27 @@
+# Runs on every push and pull request: tests, typecheck, and a build of the
+# exact Docker image Railway deploys (so a broken Dockerfile never reaches Railway).
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts && npm rebuild prisma @prisma/engines
+      - run: npm test
+      - run: npm run typecheck
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t freshhome:ci .

@@ -2,7 +2,9 @@
  * Launch readiness check. Run it in the deployed environment (it uses that
  * environment's variables and database), e.g. on Railway:
  *
- *   railway run --service api npm run preflight -w @freshhome/api -- --target=staging
+ *   railway ssh   (then, inside the container)   npm run preflight -- --target=staging
+ *
+ * Locally (repository root): npm run preflight -w @freshhome/api -- --target=staging
  *
  * Prints what is missing or unsafe; never prints secret values. Exit code 1 when
  * something blocks launch.

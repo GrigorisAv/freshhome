@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { Outbox, type OutboxOp, rebasePatch, type SendOutcome } from './outbox.js';
 
+/** Outbox ops are plain JSON (that is how they are stored). */
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
 /** In-memory storage + a scriptable network. */
 function harness(initial: OutboxOp[] = []) {
-  let stored: OutboxOp[] = structuredClone(initial);
+  let stored: OutboxOp[] = clone(initial);
   let online = true;
   const sent: string[] = [];
   const settled: Array<{ id: string; status: string; late: boolean }> = [];
   const serverSeen = new Set<string>();
   const rules: Record<string, (op: OutboxOp) => SendOutcome> = {};
   const box = new Outbox({
-    load: async () => structuredClone(stored),
-    save: async (ops) => void (stored = structuredClone(ops)),
+    load: async () => clone(stored),
+    save: async (ops) => void (stored = clone(ops)),
     send: async (op) => {
       if (!online) throw new Error('offline');
       sent.push(op.id);
