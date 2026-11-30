@@ -51,15 +51,34 @@ describe('e-mail over HTTPS API (MAIL_DRIVER=api)', () => {
     assert.match(explainApiError('postmark API answered 429: rate'), /limit/);
   });
 
-  it('configuration: api needs a provider and a key; production refuses a placeholder sender', () => {
-    assert.throws(() => loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_KEY: 'k' }), /MAIL_API_PROVIDER/);
-    assert.throws(() => loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_PROVIDER: 'brevo' }), /MAIL_API_KEY/);
-    assert.throws(() => loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_PROVIDER: 'mailchimp', MAIL_API_KEY: 'k' }), /MAIL_API_PROVIDER/);
+  it('configuration: a broken e-mail setting turns e-mail off (with the reason) instead of crashing the app', () => {
+    const off = (vars: Record<string, string>) => {
+      const env = loadEnv({ ...base, MAIL_DRIVER: 'api', ...vars });
+      assert.equal(env.MAIL_DRIVER, 'disabled');
+      return env.mailConfigError ?? '';
+    };
+    assert.match(off({ MAIL_API_PROVIDER: 'brevo' }), /MAIL_API_KEY is missing or empty/);
+    assert.match(off({ MAIL_API_PROVIDER: 'brevo', MAIL_API_KEY: '   ' }), /MAIL_API_KEY is missing or empty/);
+    assert.match(off({ MAIL_API_KEY: 'k' }), /MAIL_API_PROVIDER is missing/);
+    assert.match(off({ MAIL_API_PROVIDER: 'mailchimp', MAIL_API_KEY: 'k' }), /MAIL_API_PROVIDER is "mailchimp"/);
+    assert.match(off({ MAIL_API_PROVIDER: 'brevo', MAIL_API_KEY: 'xsmtpsib-abc' }), /does not look like a Brevo API key/);
+    assert.ok(!off({ MAIL_API_PROVIDER: 'brevo' }).includes('xkeysib'), 'never echoes a key value');
+    assert.equal(new MailService(loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_PROVIDER: 'brevo' })).transport, null, 'nothing is sent');
+  });
+
+  it('configuration: values pasted with spaces, quotes or capitals are cleaned', () => {
+    const env = loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_PROVIDER: ' Brevo\n', MAIL_API_KEY: ' "xkeysib-abc" \n' });
+    assert.equal(env.MAIL_DRIVER, 'api');
+    assert.equal(env.MAIL_API_PROVIDER, 'brevo');
+    assert.equal(env.MAIL_API_KEY, 'xkeysib-abc');
+    assert.equal(env.mailConfigError, undefined);
+    assert.ok(new MailService(env).transport, 'the API transport is installed');
+  });
+
+  it('configuration: production still refuses a placeholder sender', () => {
     assert.throws(
       () => loadEnv({ ...base, NODE_ENV: 'production', TOTP_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'), MAIL_DRIVER: 'api', MAIL_API_PROVIDER: 'resend', MAIL_API_KEY: 'k' }),
       /MAIL_FROM/,
     );
-    const env = loadEnv({ ...base, MAIL_DRIVER: 'api', MAIL_API_PROVIDER: 'resend', MAIL_API_KEY: 'k' });
-    assert.ok(new MailService(env).transport, 'the API transport is installed');
   });
 });

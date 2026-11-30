@@ -93,7 +93,7 @@ Staging is a private copy of FreshHome on the internet, with its own database, u
    MAIL_FROM=FreshHome <no-reply@mail.your-domain>
    MAIL_REPLY_TO=<the inbox where you read replies>
    ```
-   Railway redeploys. If a value is missing, the app refuses to start and the deploy log says which one.
+   Railway redeploys. If a value is missing or wrong, the app still starts with e-mail **off**, and the deploy log, the preflight check and `npm run mail:test` name the exact variable to fix.
 5. **Send a test** from inside the container:
    ```
    railway ssh

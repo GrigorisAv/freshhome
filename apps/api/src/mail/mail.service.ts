@@ -31,6 +31,7 @@ export class MailService {
   transport: MailTransport | null = null;
 
   constructor(@Inject(ENV) private readonly env: Env) {
+    if (env.mailConfigError) this.logger.error(`${env.mailConfigError} Fix it in the hosting variables and redeploy; nothing else is affected.`);
     if (env.MAIL_DRIVER === 'smtp') {
       const smtp: Transporter = nodemailer.createTransport({
         host: env.SMTP_HOST,

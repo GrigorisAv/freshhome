@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { MAIL_API_PROVIDERS } from '../mail/http-providers.js';
+import { MAIL_API_PROVIDERS, type MailApiProvider } from '../mail/http-providers.js';
 
 const bool = z
   .enum(['true', 'false', '1', '0'])
@@ -28,7 +28,8 @@ const envSchema = z.object({
    * api: the provider's HTTPS API (Brevo, Resend, Postmark) — needed on Railway Trial/Hobby, which block outbound SMTP.
    */
   MAIL_DRIVER: z.enum(['log', 'disabled', 'smtp', 'api']).default('log'),
-  MAIL_API_PROVIDER: z.enum(MAIL_API_PROVIDERS).optional(),
+  /** Checked in loadEnv (not here) so a typo turns e-mail off instead of taking the whole app down. */
+  MAIL_API_PROVIDER: z.string().optional(),
   /** Secret. Brevo: API key (xkeysib-…); Resend: re_…; Postmark: server token. */
   MAIL_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default('FreshHome <no-reply@example.com>'),
@@ -78,7 +79,32 @@ const envSchema = z.object({
   OFF_USER_AGENT: z.string().default('FreshHome/0.1 (set OFF_USER_AGENT with a contact address)'),
 });
 
-export type Env = z.infer<typeof envSchema> & { cookieSecure: boolean; totpKey: Buffer; stripeMode: 'disabled' | 'test' | 'live'; remindersEnabled: boolean };
+export type Env = Omit<z.infer<typeof envSchema>, 'MAIL_API_PROVIDER'> & {
+  MAIL_API_PROVIDER?: MailApiProvider;
+  cookieSecure: boolean;
+  totpKey: Buffer;
+  stripeMode: 'disabled' | 'test' | 'live';
+  remindersEnabled: boolean;
+  /** Set when MAIL_DRIVER=api is misconfigured: e-mail is then off (the app keeps running) and this says why. */
+  mailConfigError?: string;
+};
+
+/** Values pasted into a hosting dashboard often carry spaces, quotes or a trailing newline. */
+const clean = (v: string | undefined) => v?.trim().replace(/^(["'])(.*)\1$/, '$2').trim() || undefined;
+
+/**
+ * MAIL_DRIVER=api problems, in plain words. Returned instead of thrown: a broken e-mail
+ * setting must not take the whole app offline (sign-in, lists and the admin panel keep
+ * working); e-mail is switched off and the log, preflight and mail:test say what to fix.
+ */
+function mailApiProblem(provider: string | undefined, key: string | undefined): string | null {
+  const missing: string[] = [];
+  if (!provider) missing.push(`MAIL_API_PROVIDER is missing or empty (use one of: ${MAIL_API_PROVIDERS.join(', ')})`);
+  else if (!(MAIL_API_PROVIDERS as readonly string[]).includes(provider)) missing.push(`MAIL_API_PROVIDER is "${provider}"; use one of: ${MAIL_API_PROVIDERS.join(', ')}`);
+  if (!key) missing.push('MAIL_API_KEY is missing or empty (paste the provider API key as its value)');
+  else if (provider === 'brevo' && !key.startsWith('xkeysib-')) missing.push('MAIL_API_KEY does not look like a Brevo API key (it should start with "xkeysib-"; an SMTP key starts with "xsmtpsib-" and does not work here)');
+  return missing.length ? `E-mail is OFF: ${missing.join('; ')}.` : null;
+}
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);
@@ -92,7 +118,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (e.MAIL_DRIVER === 'smtp') {
     if (!e.SMTP_HOST || !e.SMTP_USER || !e.SMTP_PASS) throw new Error('MAIL_DRIVER=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASS');
   }
-  if (e.MAIL_DRIVER === 'api' && (!e.MAIL_API_PROVIDER || !e.MAIL_API_KEY)) throw new Error(`MAIL_DRIVER=api needs MAIL_API_PROVIDER (${MAIL_API_PROVIDERS.join(', ')}) and MAIL_API_KEY`);
+  const mailProvider = clean(e.MAIL_API_PROVIDER)?.toLowerCase();
+  const mailKey = clean(e.MAIL_API_KEY);
+  let mailConfigError: string | undefined;
+  if (e.MAIL_DRIVER === 'api') {
+    mailConfigError = mailApiProblem(mailProvider, mailKey) ?? undefined;
+    if (mailConfigError) e.MAIL_DRIVER = 'disabled';
+  }
   if (prod && (e.MAIL_DRIVER === 'smtp' || e.MAIL_DRIVER === 'api') && /@example\.(com|org|net)/i.test(e.MAIL_FROM)) {
     throw new Error('Set MAIL_FROM to an address on your own (verified) domain');
   }
@@ -123,7 +155,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   // Off in tests (they drive the scheduler explicitly); on elsewhere unless disabled.
   const remindersEnabled = e.REMINDERS_ENABLED ?? e.NODE_ENV !== 'test';
 
-  return { ...e, cookieSecure: e.COOKIE_SECURE ?? prod, totpKey, stripeMode, remindersEnabled };
+  return {
+    ...e,
+    MAIL_API_PROVIDER: mailProvider as MailApiProvider | undefined,
+    MAIL_API_KEY: mailKey,
+    cookieSecure: e.COOKIE_SECURE ?? prod,
+    totpKey,
+    stripeMode,
+    remindersEnabled,
+    ...(mailConfigError ? { mailConfigError } : {}),
+  };
 }
 
 export const ENV = Symbol('ENV');
