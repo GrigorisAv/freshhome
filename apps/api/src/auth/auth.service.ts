@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { AuthResponse, LoginResponse, UserDto } from '@freshhome/shared';
 import type { z } from 'zod';
 import type { loginSchema, registerSchema } from '@freshhome/shared';
@@ -37,7 +37,7 @@ export function toUserDto(u: User): UserDto {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
@@ -47,6 +47,13 @@ export class AuthService {
     private readonly settings: AppSettingsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** Test mode only: accounts made before the switch was turned on are not left waiting for an e-mail. */
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.env.TEST_SKIP_EMAIL_VERIFICATION) return;
+    const r = await this.prisma.user.updateMany({ where: { emailVerifiedAt: null, deletedAt: null }, data: { emailVerifiedAt: new Date() } });
+    new Logger('Auth').warn(`TEST MODE: e-mail verification is skipped (${r.count} waiting account(s) activated)`);
+  }
 
   private link(path: string, token: string): string {
     return `${this.env.APP_PUBLIC_URL.replace(/\/$/, '')}/${path}?token=${encodeURIComponent(token)}`;
@@ -86,6 +93,7 @@ export class AuthService {
         termsVersion: LEGAL_VERSIONS.terms,
         privacyVersion: LEGAL_VERSIONS.privacy,
         termsAcceptedAt: new Date(),
+        ...(this.env.TEST_SKIP_EMAIL_VERIFICATION ? { emailVerifiedAt: new Date() } : {}),
       },
     });
     await this.sendVerification(user);

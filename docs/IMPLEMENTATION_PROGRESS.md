@@ -374,7 +374,7 @@ _Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
+1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md). E-mail activation is skipped there only (`TEST_SKIP_EMAIL_VERIFICATION`, refused in staging/production).
 2. Lawyer review of the legal texts; fill in the business details (admin → Ρυθμίσεις → Νομικά).
 3. Railway staging (preflight check), then Stripe test keys and the e-mail provider. Launch preparation: Git repository, Railway staging, Stripe test keys, e-mail provider, real-device checks (LAUNCH_CHECKLIST.md).
 3. Landing, pricing and legal pages; production e-mail provider.

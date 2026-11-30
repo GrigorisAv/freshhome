@@ -54,6 +54,9 @@ const envSchema = z.object({
   /** Admin endpoints require TOTP; can only be relaxed outside production for local development. */
   ADMIN_REQUIRE_MFA: bool.default(true),
 
+  /** Phone testing without an e-mail provider: accounts count as verified. Development only (see loadEnv). */
+  TEST_SKIP_EMAIL_VERIFICATION: bool.default(false),
+
   // Reminders (expiry digest, trial reminders). Runs inside the API; safe with several instances (DB-deduplicated).
   REMINDERS_ENABLED: bool.optional(),
   REMINDER_TICK_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
@@ -82,6 +85,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (e.MAIL_DRIVER === 'smtp') {
     if (!e.SMTP_HOST || !e.SMTP_USER || !e.SMTP_PASS) throw new Error('MAIL_DRIVER=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASS');
     if (prod && /@example\.(com|org|net)/i.test(e.MAIL_FROM)) throw new Error('Set MAIL_FROM to an address on your own (verified) domain');
+  }
+  // APP_ENV and live keys are checked too, in case a server is deployed without NODE_ENV=production.
+  if (e.TEST_SKIP_EMAIL_VERIFICATION && (prod || e.APP_ENV !== 'development' || /^[sr]k_live_/.test(e.STRIPE_SECRET_KEY ?? ''))) {
+    throw new Error('TEST_SKIP_EMAIL_VERIFICATION is for testing only: it cannot be used in staging, production or with live payments');
   }
   if (prod && !e.ADMIN_REQUIRE_MFA) throw new Error('ADMIN_REQUIRE_MFA cannot be disabled in production');
 

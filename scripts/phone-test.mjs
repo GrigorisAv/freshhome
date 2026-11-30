@@ -5,15 +5,15 @@
  *
  *   npm run phone-test
  *
- * - Builds everything if needed.
+ * - Builds everything if needed, and again after git pull brings a new version.
  * - Generates test-only secrets once (kept in .phone-test/, ignored by Git).
- * - E-mails are not sent: verification and invitation links are printed here.
+ * - E-mails are not sent: sign-up needs no activation; password-reset links are printed here.
  * - Payments are off (no Stripe keys): use the super admin's Family household and
  *   invite your testers with an invitation code (members need no plan).
  * - Data persists in apps/api/.pglite while the codespace exists.
  */
 import { execSync, spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -46,10 +46,31 @@ if (!secrets) {
   console.log('Generated test-only secrets in .phone-test/secrets.json (not committed).');
 }
 
-// ---- 3. Build if needed
+// ---- 3. Build if needed, and again whenever the code changed (e.g. after git pull).
+// Never underneath a running app: that covers --admin and a second start.
+const listening = (port) => new Promise((r) => net.connect(port, '127.0.0.1').on('connect', function () { this.end(); r(true); }).on('error', () => r(false)));
+const gitHead = () => {
+  try {
+    return execSync('git rev-parse HEAD', { cwd: root }).toString().trim();
+  } catch {
+    return 'unknown';
+  }
+};
+const stampFile = path.join(secretsDir, 'built.json');
+const stamp = existsSync(stampFile) ? JSON.parse(readFileSync(stampFile, 'utf8')) : {};
+const version = { head: gitHead(), lock: createHash('sha256').update(readFileSync(path.join(root, 'package-lock.json'))).digest('hex') };
+const inUse = (await listening(3000)) || (await listening(5432));
+if (!inUse && (stamp.head !== version.head || process.argv.includes('--rebuild'))) {
+  console.log('Preparing this version of the app (a few minutes)...');
+  if (stamp.lock && stamp.lock !== version.lock) run('npm ci');
+  run('npm run build -w @freshhome/shared');
+  run('npm run build -w @freshhome/api');
+  run('npm run build:web -w mobile');
+  writeFileSync(stampFile, JSON.stringify(version));
+}
 if (!existsSync(path.join(root, 'packages/shared/dist/index.js'))) run('npm run build -w @freshhome/shared');
 if (!existsSync(path.join(api, 'dist/src/main.js'))) run('npm run build -w @freshhome/api');
-if (!existsSync(path.join(root, 'apps/mobile/dist/index.html')) || process.argv.includes('--rebuild')) run('npm run build:web -w mobile');
+if (!existsSync(path.join(root, 'apps/mobile/dist/index.html'))) run('npm run build:web -w mobile');
 
 // ---- 4. Start the database, then the API (which serves the PWA)
 const env = {
@@ -62,6 +83,8 @@ const env = {
   // https in Codespaces → the session cookie must be Secure.
   COOKIE_SECURE: cs ? 'true' : 'false',
   MAIL_DRIVER: 'log',
+  // No e-mail provider here: people can use the app right after signing up.
+  TEST_SKIP_EMAIL_VERIFICATION: 'true',
   WEB_DIST_DIR: path.join(root, 'apps/mobile/dist'),
   OFF_USER_AGENT: 'FreshHome/0.1 phone-test (github.com)',
   REMINDER_TICK_SECONDS: '300',
@@ -103,7 +126,7 @@ const server = spawn(process.execPath, ['dist/src/main.js'], { cwd: api, env, st
 server.stdout.on('data', (b) => {
   const s = b.toString();
   process.stdout.write(s);
-  // Make e-mail links easy to spot: they are how testers verify their address.
+  // Make e-mail links easy to spot (password reset, admin set-up).
   for (const m of s.matchAll(/(https?:\/\/\S+(?:verify-email|reset-password|join)\S*)/g)) console.log(`\n  📧  LINK: ${m[1]}\n`);
 });
 await waitFor(3000);
@@ -122,7 +145,7 @@ console.log(`
  FreshHome is running for phone testing
  Open on your phones:  ${publicUrl}
  First time? See docs/PHONE_TESTING.md (admin account, inviting testers).
- E-mails are not sent: verification links appear above as 📧 LINK.
+ No e-mails here: accounts are active right after sign-up.
  Stop: Ctrl+C (wait for "stopped" so the database closes cleanly).
 ──────────────────────────────────────────────────────────────
 `);

@@ -17,19 +17,22 @@ Nothing here is real yet: **no payments, no real e-mails**, test-only secrets. Y
    The first run builds the app (a few minutes). When it is ready it prints **Open on your phones: https://…app.github.dev**.
 4. Port 3000 is made public automatically so phones can open it without signing in to GitHub. If it says it could not, open the **PORTS** tab → right-click **3000** → **Port Visibility → Public**.
 
-Stop with **Ctrl+C** and wait for `stopped`. Next time, just `npm run phone-test` again (add `-- --rebuild` after changing app code).
+Stop with **Ctrl+C** and wait for `stopped`. Next time, just `npm run phone-test` again.
+
+**To get the newest version:** Ctrl+C, wait for `stopped`, then `git pull` and `npm run phone-test`. It rebuilds by itself (a few minutes) and keeps your data. (`npm run phone-test -- --rebuild` is only for code you changed inside the codespace.)
 
 ## 2. Your admin account (once)
 
 Payments are off, so new accounts get access through you:
 
 1. While the app runs, open a second terminal (+ in the terminal panel) and run `npm run phone-test -- --admin=you@example.com` (use your own address; nothing is e-mailed). It prints a one-time link. Open it on your phone, set a password, then follow the app's prompt to set up two-step verification with an authenticator app.
+   Already signed up in the app? Use that same address: your account becomes the admin and keeps its password. **Only do this for an account you created yourself.** Addresses are not checked in this test version, so whoever registered an address first owns that account.
 2. Your account has the Family plan for free, so create your household in the app.
 
 ## 3. Inviting testers (family members)
 
 - In the app: **Περισσότερα → Οικογένεια → invite**, and share the code. Members need no plan of their own.
-- When a tester signs up, the **verification link** appears in the codespace terminal as **📧 LINK**. Send it to them, or open it yourself on their phone. (Real e-mails start once an e-mail provider is connected.)
+- Sign-up needs **no activation** here, because no e-mail provider is connected. Anyone who has your link can create an account with any address, so use test data only and stop the codespace when you are done. Forgotten passwords: the reset link appears in the codespace terminal as **📧 LINK**. The real version will require activation (the server refuses to start in staging or production with it skipped).
 - To give someone their own free plan instead: admin → users → complimentary access.
 
 ## 4. Install on the phones

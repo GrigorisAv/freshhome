@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import { AuthService } from '../src/auth/auth.service.js';
 import { loadEnv } from '../src/config/env.js';
 import { MailService, type OutgoingMail } from '../src/mail/mail.service.js';
 import { renderEmail } from '../src/mail/template.js';
@@ -70,6 +71,40 @@ describe('transactional e-mail', () => {
     assert.ok(html.includes('href="https://x.test/?a=&quot;1&quot;&amp;b=2"'));
     assert.ok(html.includes('a &amp; b'));
     assert.match(text, /Go: https:\/\/x\.test\/\?a="1"&b=2/);
+  });
+});
+
+describe('test-only: skipping e-mail verification', () => {
+  it('is off by default: new accounts wait, also across a restart', async () => {
+    const u = await registerUser(api);
+    await ctx.app.get(AuthService).onApplicationBootstrap();
+    assert.equal((await ctx.prisma.user.findUniqueOrThrow({ where: { id: u.userId } })).emailVerifiedAt, null);
+    assert.equal(sent.length, 1);
+  });
+
+  it('when on: new and waiting accounts are active, nothing is sent, no admin rights', async () => {
+    const t = await startTestApp({ TEST_SKIP_EMAIL_VERIFICATION: 'true' });
+    try {
+      const u = await registerUser(client(t.baseUrl));
+      const row = () => t.prisma.user.findUniqueOrThrow({ where: { id: u.userId } });
+      assert.ok((await row()).emailVerifiedAt);
+      assert.equal((await row()).platformRole, 'USER');
+      assert.equal(t.outbox.length, 0);
+      await t.prisma.user.update({ where: { id: u.userId }, data: { emailVerifiedAt: null } });
+      await t.app.get(AuthService).onApplicationBootstrap();
+      assert.ok((await row()).emailVerifiedAt, 'activated at start');
+    } finally {
+      delete process.env['TEST_SKIP_EMAIL_VERIFICATION'];
+      await t.close();
+    }
+  });
+
+  it('is refused in production, in staging and with a live payment key', () => {
+    const base = { DATABASE_URL: 'postgresql://x', JWT_ACCESS_SECRET: 'x'.repeat(40), TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'), TEST_SKIP_EMAIL_VERIFICATION: 'true' };
+    assert.doesNotThrow(() => loadEnv(base));
+    for (const extra of [{ NODE_ENV: 'production' }, { APP_ENV: 'staging' }, { APP_ENV: 'production' }, { STRIPE_SECRET_KEY: ['sk', 'live', 'unit'].join('_'), STRIPE_LIVE_MODE_APPROVED: 'true' }]) {
+      assert.throws(() => loadEnv({ ...base, ...extra }), /testing only/, JSON.stringify(Object.keys(extra)));
+    }
   });
 });
 
