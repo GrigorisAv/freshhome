@@ -28,6 +28,24 @@ const cs = process.env.CODESPACE_NAME;
 const domain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ?? 'app.github.dev';
 const publicUrl = cs ? `https://${cs}-3000.${domain}` : 'http://localhost:3000';
 
+// Packages missing: install them in the codespace; on a computer, say where this is meant to run.
+if (!existsSync(path.join(root, 'node_modules/typescript/package.json'))) {
+  if (cs || process.argv.includes('--install')) {
+    console.log('Installing the packages (a few minutes)...');
+    run('npm ci');
+  } else {
+    console.error(`
+This is your computer, not the Codespace, so nothing was started.
+To test on your phones: open your Codespace on GitHub and run this in ITS terminal:
+
+  npm run phone-test
+
+(Only to run it on this computer: npm run phone-test -- --install. Phones cannot open that one.)
+`);
+    process.exit(1);
+  }
+}
+
 // ---- 2. Test-only secrets, generated once and kept out of Git
 const secretsDir = path.join(root, '.phone-test');
 const secretsFile = path.join(secretsDir, 'secrets.json');
