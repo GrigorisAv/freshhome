@@ -18,7 +18,8 @@
     "mobile:start": "npm run start -w mobile",
     "phone-test": "node scripts/phone-test.mjs",
     "sync": "node scripts/sync.mjs",
-    "sync:watch": "node scripts/sync.mjs --watch"
+    "sync:watch": "node scripts/sync.mjs --watch",
+    "railway:vars": "node scripts/railway-vars.mjs"
   },
   "allowScripts": {
     "prisma@7.10.1": true,

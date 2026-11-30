@@ -1,8 +1,17 @@
 # FreshHome — Implementation Progress
 
-_Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
+_Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: GitHub + free phone testing (launch prep, part 1) ✅
+## Latest round: Railway staging preparation ✅
+
+- **Guide:** docs/RAILWAY_STAGING.md, step by step for the owner. Staging follows `main` until production exists and uses Railway's free `…up.railway.app` address.
+- **Image verified:** the Railway Docker image was built and run against PostgreSQL 16. All 7 migrations applied, `/health` and `/health/ready` returned 200, the PWA and API were served from one origin, `admin:provision` printed the link, and push keys loaded. Preflight (staging): everything passes except e-mail (blocking until a provider is chosen); Stripe, business details and admin 2FA are to review. In the sandbox only, the `apt-get` step was skipped because Debian mirrors are blocked there. Not yet run on Railway itself.
+- **Fixed:** the docs said `railway run … npm run admin:provision -w @freshhome/api`. Inside the container there is no workspace root, so `-w` fails, and `railway run` executes on your own computer, which cannot reach Railway's private database. Now: `railway ssh`, then `npm run admin:provision` / `npm run preflight -- --target=staging`.
+- **`npm run railway:vars`** prints a paste-ready Raw Editor block with new secrets (JWT, 2FA key, VAPID push keys generated with Node's crypto) for staging or production. Nothing is written or sent.
+- **CI:** `.github/workflows/ci.yml` runs the tests, the typecheck and a Docker build on every push and PR.
+- **Typecheck fix:** `packages/shared/src/outbox.test.ts` used `structuredClone`, which that package's TypeScript settings do not declare, so `npm run typecheck` failed. Replaced with a JSON clone. Now 106 API + 83 shared tests pass and the typecheck is clean.
+
+## Earlier round: GitHub + free phone testing (launch prep, part 1) ✅
 
 - **Owner decision:** test on real phones for free first; Railway, Stripe and the e-mail provider later.
 - **Project moved** to a permanent folder (Desktopreshhome-app). The temporary session folder is gone from the workflow.
@@ -374,7 +383,8 @@ _Last updated: 29/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md). E-mail activation is skipped there only (`TEST_SKIP_EMAIL_VERIFICATION`, refused in staging/production).
-2. Lawyer review of the legal texts; fill in the business details (admin → Ρυθμίσεις → Νομικά).
-3. Railway staging (preflight check), then Stripe test keys and the e-mail provider. Launch preparation: Git repository, Railway staging, Stripe test keys, e-mail provider, real-device checks (LAUNCH_CHECKLIST.md).
-3. Landing, pricing and legal pages; production e-mail provider.
+1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
+2. Railway staging (docs/RAILWAY_STAGING.md): create the project, run `npm run railway:vars`, deploy, provision the admin, run preflight.
+3. E-mail provider on staging (unblocks sign-up), then Stripe test keys.
+4. Lawyer review of the legal texts; business details in admin → Ρυθμίσεις → Νομικά.
+5. Real-device checks (LAUNCH_CHECKLIST.md), then production.

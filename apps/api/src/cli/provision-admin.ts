@@ -1,6 +1,6 @@
 /**
  * Super Administrator provisioning — the ONLY way to create a super admin.
- * Runs on the server shell (Railway: `railway run npm run admin:provision -w @freshhome/api`),
+ * Runs on the server shell (Railway: `railway ssh`, then `npm run admin:provision` inside the container),
  * never over HTTP. No password is set or stored here: it prints a one-time
  * password-setup link (valid 24 h). After setting a password the admin must
  * enrol TOTP before any admin endpoint works.

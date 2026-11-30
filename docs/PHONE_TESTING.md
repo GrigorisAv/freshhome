@@ -46,4 +46,4 @@ Use `docs/LAUNCH_CHECKLIST.md` as the checklist: offline shopping (airplane mode
 
 ## Later: Railway
 
-When testing is done, the same code deploys to Railway (DEPLOYMENT.md). Run `npm run preflight -w @freshhome/api -- --target=staging` there to see what is still missing (e-mail provider, Stripe test keys, business details).
+When testing is done, the same code deploys to Railway (DEPLOYMENT.md). See docs/RAILWAY_STAGING.md; its preflight check (`npm run preflight -- --target=staging` inside `railway ssh`) shows to see what is still missing (e-mail provider, Stripe test keys, business details).

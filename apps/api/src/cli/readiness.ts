@@ -68,7 +68,7 @@ export function dbChecks(f: DbFacts, target: Target, stripeEnabled: boolean): Ch
   const out: Check[] = [];
   const add = (level: Level, area: string, message: string) => out.push({ level, area, message });
   add(f.pendingMigrations.length ? 'fail' : 'ok', 'Database', f.pendingMigrations.length ? `Migrations not applied: ${f.pendingMigrations.join(', ')}` : 'All migrations applied');
-  if (!f.superAdmins.length) add('fail', 'Admin', 'No super admin yet: run npm run admin:provision -w @freshhome/api on the server');
+  if (!f.superAdmins.length) add('fail', 'Admin', 'No super admin yet: run npm run admin:provision in the server shell (railway ssh)');
   else add(f.superAdmins.every((a) => a.mfa) ? 'ok' : 'warn', 'Admin', f.superAdmins.every((a) => a.mfa) ? 'Super admin exists with 2FA' : 'Super admin has not enrolled 2FA yet (admin pages stay locked until they do)');
   const missing = LEGAL_REQUIRED_FIELDS.filter((k) => !f.legal[k]?.trim());
   add(missing.length ? (target === 'production' ? 'fail' : 'warn') : 'ok', 'Legal', missing.length ? `Business details missing in admin → Ρυθμίσεις → Νομικά: ${missing.join(', ')}` : 'Business details complete');

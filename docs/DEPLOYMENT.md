@@ -6,17 +6,12 @@ FreshHome ships as **one Railway service** that serves the API (`/api/v1`), WebS
 
 ## 1. One-time setup
 
-1. **Install Git and create the repository.** Git is not installed on the development machine, so the current checkpoint is `backups/freshhome-20261129-phase1-foundation.zip`.
-   ```bash
-   git init && git add . && git commit -m "FreshHome SaaS foundation"
-   git branch -M main && git remote add origin git@github.com:<you>/freshhome.git && git push -u origin main
-   git checkout -b staging && git push -u origin staging
-   ```
+1. **Repository.** The code is on GitHub (GrigorisAv/freshhome, branch `main`). Step-by-step staging setup: **docs/RAILWAY_STAGING.md**.
 2. **Railway project.** New Project → Deploy from GitHub repo. `railway.json` selects `apps/api/Dockerfile` and the `/health` health check.
 3. **Environments.** Railway → Settings → Environments: create **staging** and **production** (development stays local).
    - staging deploys from the `staging` branch; production deploys from `main`.
    - Each environment gets **its own PostgreSQL plugin**. Staging never uses production data.
-4. **Variables** (per environment; the full list is in `apps/api/.env.example`):
+4. **Variables** (per environment; the full list is in `apps/api/.env.example`). `npm run railway:vars` prints a ready-to-paste block with fresh secrets; run it once per environment:
    | Variable | staging | production |
    |---|---|---|
    | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` | `${{Postgres.DATABASE_URL}}` |
@@ -29,34 +24,23 @@ FreshHome ships as **one Railway service** that serves the API (`/api/v1`), WebS
    | `SUPERADMIN_EMAIL` | your e-mail | your e-mail |
 5. **Custom domain and HTTPS.** Service → Settings → Networking → Custom Domain → add `app.<domain>` and create the CNAME Railway shows. Railway issues and renews TLS certificates automatically. Then set `APP_PUBLIC_URL`.
 6. **First deploy.** The container runs `prisma migrate deploy` and then starts. Check `https://app.<domain>/health/ready`.
-7. **Super administrator.** From your machine with the Railway CLI:
+7. **Super administrator.** Open a shell inside the running container with the Railway CLI (`railway run` would run the command on your own computer, which cannot reach Railway's private database address):
    ```bash
-   railway link            # pick the project + production environment
-   railway run --service <api-service> npm run admin:provision -w @freshhome/api
+   railway link            # pick the project + environment
+   railway ssh             # opens a shell in /repo/apps/api
+   npm run admin:provision # inside that shell; uses SUPERADMIN_EMAIL
    ```
    Open the printed one-time link (valid 24 hours), set a password, then go to **Profile → Security → Two-step verification**. Admin pages stay locked until 2FA is on.
 
 ## 2. Release process (no app stores)
 
-1. Work on a feature branch → open a PR into `staging` → CI runs `npm test` and `npm run typecheck` (add a GitHub Action; see below).
+1. Work on a feature branch → open a PR into `staging` → CI runs the tests, the typecheck and a Docker build.
 2. Merge to `staging` → Railway deploys staging → run the manual test matrix (LAUNCH_CHECKLIST.md §Testing) on real phones.
 3. Merge `staging` → `main` → Railway deploys production.
 4. **Users get the update automatically.** The service worker detects the new build (content-hashed version) and shows "Υπάρχει νέα έκδοση — Ενημέρωση". It never reloads on its own, so an active shopping session is never interrupted.
 5. Bump `version` in `apps/mobile/app.json` and record the change in `docs/RELEASE_NOTES.md`.
 
-Minimal GitHub Action (`.github/workflows/ci.yml`):
-```yaml
-on: [pull_request, push]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: npm ci --ignore-scripts && npm rebuild prisma @prisma/engines
-      - run: npm test && npm run typecheck
-```
+CI is in `.github/workflows/ci.yml`: tests, typecheck and a build of the Docker image on every push and pull request.
 
 ## 3. Database migrations
 
