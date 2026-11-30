@@ -34,6 +34,11 @@ try {
 }
 
 const via = env.MAIL_DRIVER === 'api' ? `${env.MAIL_API_PROVIDER} HTTPS API` : env.MAIL_DRIVER === 'smtp' ? `SMTP ${env.SMTP_HOST}:${env.SMTP_PORT}` : null;
+if (env.mailConfigError) {
+  console.error(`✖ ${env.mailConfigError}`);
+  console.error('  Fix the variable in Railway → service → Variables, click Deploy, wait until it is Active, then run this again in a new Console.');
+  process.exit(1);
+}
 if (!via) {
   console.error(`✖ MAIL_DRIVER is "${env.MAIL_DRIVER}". Set MAIL_DRIVER=api (with MAIL_API_PROVIDER and MAIL_API_KEY) or MAIL_DRIVER=smtp.`);
   process.exit(1);

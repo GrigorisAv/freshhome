@@ -2,7 +2,13 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: e-mail over HTTPS for Railway staging ✅
+## Latest round: a broken e-mail setting no longer takes staging offline ✅
+
+- **What happened on staging:** `MAIL_DRIVER=api` was set but `MAIL_API_KEY` reached the app empty. The startup check refused to boot, so the whole app went offline over an e-mail setting.
+- **Now:** a missing or wrong `MAIL_API_PROVIDER` or `MAIL_API_KEY` turns e-mail **off** and the app keeps running. The reason, naming the exact variable, is logged at startup, shown by preflight (blocking) and by `npm run mail:test`. Pasted values are cleaned (spaces, quotes, trailing newline, `Brevo` → `brevo`). A Brevo SMTP key (`xsmtpsib-`) is recognised and explained. Key values are never echoed.
+- **Verified:** the Railway image was run with `MAIL_DRIVER=api` and an empty key: health 200, the app listening, and the log, preflight and mail:test each named `MAIL_API_KEY`. 113 API + 83 shared tests pass; typecheck clean.
+
+## Earlier round: e-mail over HTTPS for Railway staging ✅
 
 - **Finding:** Railway blocks outbound SMTP on its Trial and Hobby plans (only Pro allows it; Railway recommends HTTPS e-mail APIs). The existing SMTP driver would therefore send nothing on staging.
 - **New driver `MAIL_DRIVER=api`** (`apps/api/src/mail/http-providers.ts`) with `MAIL_API_PROVIDER=brevo|resend|postmark` and `MAIL_API_KEY`. It uses the same branded template, plain-text part, reply-to, single retry and masked logging as SMTP. Errors carry the provider's status and text, never the key. Startup refuses `api` without a provider and key, and production refuses a placeholder sender, as with SMTP.

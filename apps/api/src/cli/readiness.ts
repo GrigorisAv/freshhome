@@ -51,7 +51,7 @@ export function envChecks(env: Env, target: Target): Check[] {
     add(placeholder ? 'fail' : 'ok', 'E-mail', placeholder ? 'MAIL_FROM is a placeholder address' : 'MAIL_FROM set to your own domain');
     add(env.MAIL_REPLY_TO ? 'ok' : 'warn', 'E-mail', env.MAIL_REPLY_TO ? 'MAIL_REPLY_TO set' : 'MAIL_REPLY_TO not set: replies go to the no-reply sender');
     if (env.MAIL_DRIVER === 'smtp') add('warn', 'E-mail', 'SMTP is blocked on Railway Trial/Hobby plans; if e-mails never arrive, use MAIL_DRIVER=api');
-  } else add('fail', 'E-mail', 'MAIL_DRIVER is not "api" or "smtp": verification, password-reset and invitation e-mails will not be sent');
+  } else add('fail', 'E-mail', env.mailConfigError ?? 'MAIL_DRIVER is not "api" or "smtp": verification, password-reset and invitation e-mails will not be sent');
 
   add(env.WEB_PUSH_PUBLIC_KEY && env.WEB_PUSH_PRIVATE_KEY ? 'ok' : 'warn', 'Notifications', env.WEB_PUSH_PUBLIC_KEY ? 'Web Push keys set' : 'Web Push keys missing: reminders only appear in the in-app inbox');
   add(env.remindersEnabled ? 'ok' : 'warn', 'Notifications', env.remindersEnabled ? 'Reminder scheduler on' : 'REMINDERS_ENABLED=false: no expiry or trial reminders');
