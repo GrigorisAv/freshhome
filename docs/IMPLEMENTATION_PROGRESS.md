@@ -2,7 +2,18 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: Railway staging preparation ✅
+## Latest round: e-mail over HTTPS for Railway staging ✅
+
+- **Finding:** Railway blocks outbound SMTP on its Trial and Hobby plans (only Pro allows it; Railway recommends HTTPS e-mail APIs). The existing SMTP driver would therefore send nothing on staging.
+- **New driver `MAIL_DRIVER=api`** (`apps/api/src/mail/http-providers.ts`) with `MAIL_API_PROVIDER=brevo|resend|postmark` and `MAIL_API_KEY`. It uses the same branded template, plain-text part, reply-to, single retry and masked logging as SMTP. Errors carry the provider's status and text, never the key. Startup refuses `api` without a provider and key, and production refuses a placeholder sender, as with SMTP.
+- **`npm run mail:test -- --to=…`** (run in `railway ssh`): sends a branded test e-mail with the configured provider and explains the usual errors (wrong key, unverified domain, Brevo IP restriction, rate limit, blocked SMTP port).
+- **Preflight** accepts `api`, warns when `MAIL_REPLY_TO` is missing, and warns that SMTP is blocked on Railway Hobby.
+- **Docs:** RAILWAY_STAGING.md "Connecting e-mail" (step by step, a domain you own is required), the DEPLOYMENT.md e-mail section, `.env.example`, LAUNCH_CHECKLIST.md.
+- **Tests:** 5 new (`test/mail-api.spec.ts`): request shapes for all three providers, error handling without leaking the key, hints, configuration checks.
+- **Not verified against the live providers:** this sandbox cannot reach them. The request formats follow each provider's documented API (Brevo's reference page could not be opened here). `npm run mail:test` is the first real check once you have a key.
+- **Owner decisions needed:** which provider (Brevo recommended, EU), and which domain to send from.
+
+## Earlier round: Railway staging preparation ✅
 
 - **Guide:** docs/RAILWAY_STAGING.md, step by step for the owner. Staging follows `main` until production exists and uses Railway's free `…up.railway.app` address.
 - **Image verified:** the Railway Docker image was built and run against PostgreSQL 16. All 7 migrations applied, `/health` and `/health/ready` returned 200, the PWA and API were served from one origin, `admin:provision` printed the link, and push keys loaded. Preflight (staging): everything passes except e-mail (blocking until a provider is chosen); Stripe, business details and admin 2FA are to review. In the sandbox only, the `apt-get` step was skipped because Debian mirrors are blocked there. Not yet run on Railway itself.
@@ -385,6 +396,6 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
 2. Railway staging (docs/RAILWAY_STAGING.md): create the project, run `npm run railway:vars`, deploy, provision the admin, run preflight.
-3. E-mail provider on staging (unblocks sign-up), then Stripe test keys.
+3. E-mail on staging (RAILWAY_STAGING.md → Connecting e-mail; unblocks sign-up), then Stripe test keys.
 4. Lawyer review of the legal texts; business details in admin → Ρυθμίσεις → Νομικά.
 5. Real-device checks (LAUNCH_CHECKLIST.md), then production.

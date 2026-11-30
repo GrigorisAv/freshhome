@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { ENV, type Env } from '../config/env.js';
+import { sendViaApi } from './http-providers.js';
 import { type EmailContent, renderEmail } from './template.js';
 
 export interface OutgoingMail {
@@ -18,6 +19,7 @@ export type MailTransport = (mail: OutgoingMail & { from: string; replyTo?: stri
  *
  * Drivers: `log` (development: printed to the console, never in production),
  * `smtp` (any provider: Brevo, Postmark, Amazon SES, Mailgun, Resend…; TLS required),
+ * `api` (the provider's HTTPS API: Brevo, Resend, Postmark; for hosts that block SMTP, like Railway Hobby),
  * `disabled`. A failed delivery is logged and retried once, but never breaks the
  * request that triggered it: the user can always ask for the e-mail again.
  */
@@ -43,6 +45,8 @@ export class MailService {
       this.transport = async (m) => {
         await smtp.sendMail({ from: m.from, to: m.to, subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}), ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
       };
+    } else if (env.MAIL_DRIVER === 'api') {
+      this.transport = (m) => sendViaApi(env.MAIL_API_PROVIDER!, env.MAIL_API_KEY!, m);
     }
   }
 

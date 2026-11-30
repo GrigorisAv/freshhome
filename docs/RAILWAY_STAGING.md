@@ -69,10 +69,39 @@ Staging is a private copy of FreshHome on the internet, with its own database, u
 
 ## 7. Next, in this order
 
-1. **E-mail provider** (DEPLOYMENT.md → E-mail): add the `MAIL_*` and `SMTP_*` variables. This unblocks sign-up, password reset and invitations.
+1. **E-mail provider:** see "Connecting e-mail" below. This unblocks sign-up, password reset and invitations.
 2. **Stripe test mode** (BILLING_AND_ADMIN.md): `STRIPE_SECRET_KEY=sk_test_…`, a webhook to `https://YOUR-ADDRESS/api/v1/billing/webhook` and its `STRIPE_WEBHOOK_SECRET`, then link the plan prices in admin → Πλάνα.
 3. **Business details** in admin → Ρυθμίσεις → Νομικά.
 4. Run the preflight check again, then work through LAUNCH_CHECKLIST.md on real phones.
+
+## Connecting e-mail
+
+**Use the HTTPS API, not SMTP.** Railway blocks outgoing SMTP on its Trial and Hobby plans (only Pro allows it), so an SMTP setup would fail silently there. FreshHome can send through Brevo, Resend or Postmark over HTTPS.
+
+**What you need:** a domain you own (for example `freshhome.gr`) and access to its DNS settings. A Gmail or Outlook sender address does not work reliably.
+
+1. **Choose a provider.** Brevo is a French (EU) company, which keeps things simple for GDPR; Resend and Postmark also work. All have a free or entry plan; check the current limits.
+2. **Verify your domain** with the provider: add the SPF, DKIM and DMARC records it shows to your DNS. Using a subdomain such as `mail.freshhome.gr` is best. Wait until the provider shows the domain as verified (minutes to a few hours).
+3. **Create an API key** that can only send. **Brevo:** turn off "Authorised IPs" for the key, because Railway has no fixed IP.
+4. In Railway → service → **Variables**, add:
+   ```
+   MAIL_DRIVER=api
+   MAIL_API_PROVIDER=brevo
+   MAIL_API_KEY=<your key>
+   MAIL_FROM=FreshHome <no-reply@mail.your-domain>
+   MAIL_REPLY_TO=<the inbox where you read replies>
+   ```
+   Railway redeploys. If a value is missing, the app refuses to start and the deploy log says which one.
+5. **Send a test** from inside the container:
+   ```
+   railway ssh
+   ```
+   ```
+   npm run mail:test -- --to=YOUR@EMAIL
+   ```
+   It says whether the provider accepted the message, and if not, what usually causes that error. Check that it arrives in the inbox, not in spam, in Gmail and on an iPhone.
+6. Run `npm run preflight -- --target=staging` again: the e-mail line should now be ✔.
+7. Real check: sign up with a second address, open the activation e-mail and tap the button; try "forgot password"; send a family invitation by e-mail.
 
 ## Updating and undoing
 

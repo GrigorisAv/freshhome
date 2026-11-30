@@ -14,6 +14,7 @@ const ready = {
   STRIPE_WEBHOOK_SECRET: 'whsec_unit',
   MAIL_DRIVER: 'smtp',
   MAIL_FROM: 'FreshHome <no-reply@freshhome.test>',
+  MAIL_REPLY_TO: 'support@freshhome.test',
   SMTP_HOST: 'smtp.provider.test',
   SMTP_USER: 'u',
   SMTP_PASS: 'p',
