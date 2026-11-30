@@ -44,11 +44,14 @@ export function envChecks(env: Env, target: Target): Check[] {
   else add('warn', 'Payments', 'Stripe in LIVE mode (STRIPE_LIVE_MODE_APPROVED=true): real charges are enabled');
   if (env.stripeMode !== 'disabled') add(env.STRIPE_WEBHOOK_SECRET ? 'ok' : 'fail', 'Payments', env.STRIPE_WEBHOOK_SECRET ? 'Stripe webhook secret set' : 'STRIPE_WEBHOOK_SECRET missing: subscriptions would never activate');
 
-  // E-mail: without SMTP, production sends nothing (no verification, reset or invitation e-mails).
-  if (env.MAIL_DRIVER === 'smtp') {
-    add('ok', 'E-mail', `SMTP via ${env.SMTP_HOST}:${env.SMTP_PORT}`);
-    add(/@example\.(com|org|net)/i.test(env.MAIL_FROM) ? 'fail' : 'ok', 'E-mail', /@example\.(com|org|net)/i.test(env.MAIL_FROM) ? 'MAIL_FROM is a placeholder address' : 'MAIL_FROM set to your own domain');
-  } else add('fail', 'E-mail', 'MAIL_DRIVER is not "smtp": verification, password-reset and invitation e-mails will not be sent');
+  // E-mail: without a provider, production sends nothing (no verification, reset or invitation e-mails).
+  if (env.MAIL_DRIVER === 'smtp' || env.MAIL_DRIVER === 'api') {
+    add('ok', 'E-mail', env.MAIL_DRIVER === 'smtp' ? `SMTP via ${env.SMTP_HOST}:${env.SMTP_PORT}` : `HTTPS API via ${env.MAIL_API_PROVIDER}`);
+    const placeholder = /@example\.(com|org|net)/i.test(env.MAIL_FROM);
+    add(placeholder ? 'fail' : 'ok', 'E-mail', placeholder ? 'MAIL_FROM is a placeholder address' : 'MAIL_FROM set to your own domain');
+    add(env.MAIL_REPLY_TO ? 'ok' : 'warn', 'E-mail', env.MAIL_REPLY_TO ? 'MAIL_REPLY_TO set' : 'MAIL_REPLY_TO not set: replies go to the no-reply sender');
+    if (env.MAIL_DRIVER === 'smtp') add('warn', 'E-mail', 'SMTP is blocked on Railway Trial/Hobby plans; if e-mails never arrive, use MAIL_DRIVER=api');
+  } else add('fail', 'E-mail', 'MAIL_DRIVER is not "api" or "smtp": verification, password-reset and invitation e-mails will not be sent');
 
   add(env.WEB_PUSH_PUBLIC_KEY && env.WEB_PUSH_PRIVATE_KEY ? 'ok' : 'warn', 'Notifications', env.WEB_PUSH_PUBLIC_KEY ? 'Web Push keys set' : 'Web Push keys missing: reminders only appear in the in-app inbox');
   add(env.remindersEnabled ? 'ok' : 'warn', 'Notifications', env.remindersEnabled ? 'Reminder scheduler on' : 'REMINDERS_ENABLED=false: no expiry or trial reminders');

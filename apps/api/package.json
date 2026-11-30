@@ -17,7 +17,8 @@
     "build:watch": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "test": "prisma generate && tsc -p tsconfig.json && node --test --test-concurrency=1 \"dist/test/**/*.spec.js\"",
-    "preflight": "node dist/src/cli/preflight.js"
+    "preflight": "node dist/src/cli/preflight.js",
+    "mail:test": "node dist/src/cli/mail-test.js"
   },
   "dependencies": {
     "@freshhome/shared": "0.1.0",

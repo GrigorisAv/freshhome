@@ -93,7 +93,9 @@ Check on each: sign-in survives a restart, safe areas, the update prompt after a
 
 ## E-mail (manual checks)
 
-- [ ] Provider chosen, DPA signed, sending domain verified (SPF, DKIM, DMARC pass; check with the provider's tool or mail-tester.com).
+- [ ] Domain bought; staging's temporary single-sender address replaced by `no-reply@` on it.
+- [ ] Provider chosen (Brevo), DPA signed, sending domain verified (SPF, DKIM, DMARC pass; check with the provider's tool or mail-tester.com).
+- [ ] On Railway: `MAIL_DRIVER=api` (SMTP is blocked on Trial/Hobby); `npm run mail:test -- --to=…` in `railway ssh` succeeds and the message lands in the inbox.
 - [ ] Staging: sign up, forgot password, an e-mail invitation and an admin-created account each deliver to Gmail, Outlook and an iPhone Mail account, in Greek and English, not in spam.
 - [ ] The buttons and the plain-text link open the right screen on phone and desktop.
 - [ ] Reply-to reaches your support inbox.

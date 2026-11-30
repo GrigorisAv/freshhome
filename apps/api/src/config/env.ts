@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { MAIL_API_PROVIDERS } from '../mail/http-providers.js';
 
 const bool = z
   .enum(['true', 'false', '1', '0'])
@@ -22,8 +23,14 @@ const envSchema = z.object({
   APP_PUBLIC_URL: z.string().url().default('http://localhost:8081'),
   /** Secure cookies require HTTPS; defaults on in production. */
   COOKIE_SECURE: bool.optional(),
-  /** log: development only (prints to the console). smtp: any provider (Brevo, Postmark, Amazon SES, Mailgun, Resend…). */
-  MAIL_DRIVER: z.enum(['log', 'disabled', 'smtp']).default('log'),
+  /**
+   * log: development only (prints to the console). smtp: any provider (Brevo, Postmark, Amazon SES, Mailgun, Resend…).
+   * api: the provider's HTTPS API (Brevo, Resend, Postmark) — needed on Railway Trial/Hobby, which block outbound SMTP.
+   */
+  MAIL_DRIVER: z.enum(['log', 'disabled', 'smtp', 'api']).default('log'),
+  MAIL_API_PROVIDER: z.enum(MAIL_API_PROVIDERS).optional(),
+  /** Secret. Brevo: API key (xkeysib-…); Resend: re_…; Postmark: server token. */
+  MAIL_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default('FreshHome <no-reply@example.com>'),
   /** Optional address replies should go to (e.g. your support inbox). */
   MAIL_REPLY_TO: z.string().email().optional(),
@@ -84,7 +91,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (prod && e.MAIL_DRIVER === 'log') e.MAIL_DRIVER = 'disabled'; // never log tokens in production
   if (e.MAIL_DRIVER === 'smtp') {
     if (!e.SMTP_HOST || !e.SMTP_USER || !e.SMTP_PASS) throw new Error('MAIL_DRIVER=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASS');
-    if (prod && /@example\.(com|org|net)/i.test(e.MAIL_FROM)) throw new Error('Set MAIL_FROM to an address on your own (verified) domain');
+  }
+  if (e.MAIL_DRIVER === 'api' && (!e.MAIL_API_PROVIDER || !e.MAIL_API_KEY)) throw new Error(`MAIL_DRIVER=api needs MAIL_API_PROVIDER (${MAIL_API_PROVIDERS.join(', ')}) and MAIL_API_KEY`);
+  if (prod && (e.MAIL_DRIVER === 'smtp' || e.MAIL_DRIVER === 'api') && /@example\.(com|org|net)/i.test(e.MAIL_FROM)) {
+    throw new Error('Set MAIL_FROM to an address on your own (verified) domain');
   }
   // APP_ENV and live keys are checked too, in case a server is deployed without NODE_ENV=production.
   if (e.TEST_SKIP_EMAIL_VERIFICATION && (prod || e.APP_ENV !== 'development' || /^[sr]k_live_/.test(e.STRIPE_SECRET_KEY ?? ''))) {

@@ -69,10 +69,57 @@ Staging is a private copy of FreshHome on the internet, with its own database, u
 
 ## 7. Next, in this order
 
-1. **E-mail provider** (DEPLOYMENT.md → E-mail): add the `MAIL_*` and `SMTP_*` variables. This unblocks sign-up, password reset and invitations.
+1. **E-mail provider:** see "Connecting e-mail" below. This unblocks sign-up, password reset and invitations.
 2. **Stripe test mode** (BILLING_AND_ADMIN.md): `STRIPE_SECRET_KEY=sk_test_…`, a webhook to `https://YOUR-ADDRESS/api/v1/billing/webhook` and its `STRIPE_WEBHOOK_SECRET`, then link the plan prices in admin → Πλάνα.
 3. **Business details** in admin → Ρυθμίσεις → Νομικά.
 4. Run the preflight check again, then work through LAUNCH_CHECKLIST.md on real phones.
+
+## Connecting e-mail
+
+**Use the HTTPS API, not SMTP.** Railway blocks outgoing SMTP on its Trial and Hobby plans (only Pro allows it), so an SMTP setup would fail silently there. FreshHome can send through Brevo, Resend or Postmark over HTTPS.
+
+**Chosen: Railway Hobby plan + Brevo over HTTPS** (owner decision, 30/11/2026). Pro is only needed later for more capacity, teammates or support; no code change is needed to upgrade.
+
+**What you need:** for launch, a domain you own (for example `freshhome.gr`) and access to its DNS settings. **No domain yet?** Staging can start with your own e-mail address as the sender; see "Without a domain" below.
+
+1. **Choose a provider.** Brevo is a French (EU) company, which keeps things simple for GDPR; Resend and Postmark also work. All have a free or entry plan; check the current limits.
+2. **Verify your domain** with the provider: add the SPF, DKIM and DMARC records it shows to your DNS. Using a subdomain such as `mail.freshhome.gr` is best. Wait until the provider shows the domain as verified (minutes to a few hours).
+3. **Create an API key** that can only send. **Brevo:** turn off "Authorised IPs" for the key, because Railway has no fixed IP.
+4. In Railway → service → **Variables**, add:
+   ```
+   MAIL_DRIVER=api
+   MAIL_API_PROVIDER=brevo
+   MAIL_API_KEY=<your key>
+   MAIL_FROM=FreshHome <no-reply@mail.your-domain>
+   MAIL_REPLY_TO=<the inbox where you read replies>
+   ```
+   Railway redeploys. If a value is missing, the app refuses to start and the deploy log says which one.
+5. **Send a test** from inside the container:
+   ```
+   railway ssh
+   ```
+   ```
+   npm run mail:test -- --to=YOUR@EMAIL
+   ```
+   It says whether the provider accepted the message, and if not, what usually causes that error. Check that it arrives in the inbox, not in spam, in Gmail and on an iPhone.
+6. Run `npm run preflight -- --target=staging` again: the e-mail line should now be ✔.
+7. Real check: sign up with a second address, open the activation e-mail and tap the button; try "forgot password"; send a family invitation by e-mail.
+
+### Without a domain (staging only)
+
+Brevo can send from a single verified address instead of a domain. This is good enough to test sign-up and invitations with your family, **not for launch**.
+
+1. Create a free account at brevo.com.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender:** name `FreshHome`, your own address (e.g. your Gmail). Brevo e-mails you a confirmation link; open it.
+3. **SMTP & API → API Keys → Generate a new API key.** Copy it once; Brevo shows it only now.
+4. **Security → Authorised IPs:** turn the restriction off (Railway has no fixed IP), otherwise every send fails with "unrecognised IP address".
+5. In Railway, set the five `MAIL_*` variables from step 4 above, with `MAIL_FROM=FreshHome <your-verified-address>`. `npm run railway:vars` already prints them, commented out.
+6. Run `npm run mail:test` as in step 5.
+
+What to expect:
+- Some messages may land in **spam** or show "via brevo" / a warning, because the sending server is not your address's own provider (Gmail, Outlook). Brevo may also adjust the sender for free addresses; its dashboard says so if it does.
+- Mark the first ones as "not spam" while testing. Yahoo and AOL addresses are the most likely to reject them.
+- **Before launch:** buy a domain, verify it in Brevo (SPF, DKIM, DMARC), and change `MAIL_FROM` to `no-reply@…` on that domain. The same domain can later give the app its own address (e.g. `app.freshhome.gr`) instead of `…up.railway.app`. Production refuses to start with a placeholder sender, and LAUNCH_CHECKLIST.md requires a verified domain.
 
 ## Updating and undoing
 

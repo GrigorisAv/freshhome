@@ -91,14 +91,25 @@ CI is in `.github/workflows/ci.yml`: tests, typecheck and a build of the Docker 
 
 ## E-mail (verification, password reset, invitations, account activation)
 
-FreshHome sends only transactional e-mail, through any SMTP provider. No provider account has been created; choose one and add its credentials as Railway variables.
+FreshHome sends only transactional e-mail. **On Railway, use a provider's HTTPS API (`MAIL_DRIVER=api`)**: Railway blocks outbound SMTP on its Trial and Hobby plans (only Pro and above allow it). SMTP (`MAIL_DRIVER=smtp`) still works on hosts that allow it.
 
-1. **Pick a provider** with an EU region if possible, for example Brevo (EU), Postmark, Amazon SES (eu-central-1) or Mailgun (EU). Volumes are small (a few e-mails per user per month), so free or entry tiers are usually enough to start. Sign the provider's DPA (GDPR).
-2. **Verify your sending domain** with the provider and add the DNS records it gives you:
+1. **Pick a provider.** Supported over HTTPS: **Brevo** (EU company, recommended for GDPR), **Resend** and **Postmark**. All have free or entry tiers that are enough to start; check their current limits. Sign the provider's DPA (GDPR).
+2. **You need a domain you own** (e.g. `freshhome.gr`). Verify it with the provider and add the DNS records it gives you:
    - **SPF**: a TXT record including the provider (one SPF record per domain; merge if you already have one).
    - **DKIM**: the CNAME/TXT keys the provider generates.
    - **DMARC**: start with `_dmarc  TXT  "v=DMARC1; p=none; rua=mailto:dmarc@your-domain"`, then move to `p=quarantine` once reports look clean.
    - Prefer a subdomain such as `mail.your-domain` so marketing tools never affect transactional delivery.
-3. **Railway variables** (staging and production separately): `MAIL_DRIVER=smtp`, `MAIL_FROM="FreshHome <no-reply@your-domain>"`, `MAIL_REPLY_TO=support@your-domain`, `SMTP_HOST`, `SMTP_PORT` (587, or 465 with `SMTP_SECURE=true`), `SMTP_USER`, `SMTP_PASS` (secret).
-4. The API refuses to start with `MAIL_DRIVER=smtp` and missing credentials, or in production with a placeholder sender address.
-5. Behaviour: TLS is required, one retry on failure, failures are logged with the recipient masked, and e-mail bodies (which contain one-time links) are never logged. A failed e-mail never breaks sign-up or reset; the user can ask again.
+   - A free address (Gmail, Outlook) as the sender does not work reliably: those domains' DMARC rules send it to spam or reject it.
+3. **Create an API key** with permission to send only. On Brevo, turn off **Authorised IPs** for it (Security settings): Railway has no fixed IP address.
+4. **Railway variables** (staging and production separately, different keys):
+   ```
+   MAIL_DRIVER=api
+   MAIL_API_PROVIDER=brevo            # or resend, postmark
+   MAIL_API_KEY=...                   # secret
+   MAIL_FROM=FreshHome <no-reply@mail.your-domain>
+   MAIL_REPLY_TO=support@your-domain
+   ```
+   SMTP instead (hosts that allow it): `MAIL_DRIVER=smtp`, `SMTP_HOST`, `SMTP_PORT` (587, or 465 with `SMTP_SECURE=true`), `SMTP_USER`, `SMTP_PASS`.
+5. **Test it** in the running container: `railway ssh`, then `npm run mail:test -- --to=you@your-address`. It sends a branded test e-mail and explains the usual errors (wrong key, unverified domain, blocked IP, blocked SMTP port).
+6. The API refuses to start with `MAIL_DRIVER=api` without a provider and key (or `smtp` without credentials), and in production with a placeholder sender address.
+7. Behaviour: TLS always (HTTPS, or SMTP with TLS required); one retry on failure; failures are logged with the recipient masked; e-mail bodies (which contain one-time links) and keys are never logged. A failed e-mail never breaks sign-up or reset; the user can ask again.
