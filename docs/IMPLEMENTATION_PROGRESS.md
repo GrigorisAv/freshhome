@@ -11,7 +11,7 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 - **Docs:** RAILWAY_STAGING.md "Connecting e-mail" (step by step, a domain you own is required), the DEPLOYMENT.md e-mail section, `.env.example`, LAUNCH_CHECKLIST.md.
 - **Tests:** 5 new (`test/mail-api.spec.ts`): request shapes for all three providers, error handling without leaking the key, hints, configuration checks.
 - **Not verified against the live providers:** this sandbox cannot reach them. The request formats follow each provider's documented API (Brevo's reference page could not be opened here). `npm run mail:test` is the first real check once you have a key.
-- **Owner decisions:** provider **Brevo**. No domain yet, so staging starts with a single verified sender address (RAILWAY_STAGING.md → Without a domain). A domain is needed before launch.
+- **Owner decisions:** Railway **Hobby** plan (SMTP blocked, so e-mail goes over HTTPS) and provider **Brevo**. No domain yet, so staging starts with a single verified sender address (RAILWAY_STAGING.md → Without a domain). A domain is needed before launch.
 
 ## Earlier round: Railway staging preparation ✅
 

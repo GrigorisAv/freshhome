@@ -78,7 +78,7 @@ Staging is a private copy of FreshHome on the internet, with its own database, u
 
 **Use the HTTPS API, not SMTP.** Railway blocks outgoing SMTP on its Trial and Hobby plans (only Pro allows it), so an SMTP setup would fail silently there. FreshHome can send through Brevo, Resend or Postmark over HTTPS.
 
-**Chosen provider: Brevo** (owner decision, 30/11/2026).
+**Chosen: Railway Hobby plan + Brevo over HTTPS** (owner decision, 30/11/2026). Pro is only needed later for more capacity, teammates or support; no code change is needed to upgrade.
 
 **What you need:** for launch, a domain you own (for example `freshhome.gr`) and access to its DNS settings. **No domain yet?** Staging can start with your own e-mail address as the sender; see "Without a domain" below.
 
