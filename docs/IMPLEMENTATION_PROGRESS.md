@@ -416,8 +416,12 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
-2. Railway staging (docs/RAILWAY_STAGING.md): create the project, run `npm run railway:vars`, deploy, provision the admin, run preflight.
-3. E-mail on staging (RAILWAY_STAGING.md → Connecting e-mail; unblocks sign-up), then Stripe test keys.
-4. Lawyer review of the legal texts; business details in admin → Ρυθμίσεις → Νομικά.
-5. Real-device checks (LAUNCH_CHECKLIST.md), then production.
+**Staging status (30/11/2026):** live at https://freshhomeapi-production.up.railway.app (Railway Hobby, environment still named "production" but `APP_ENV=staging`). Postgres connected, super admin with 2FA, Brevo e-mail working (single sender `itsdagregor@gmail.com`, lands in spam until a domain is verified), one family tester invited. Region: **US East (iad)**.
+
+Agreed with the owner, next session:
+1. **Move staging to EU West (Amsterdam)**: service and Postgres. Data is minimal, so recreate the admin account (`npm run admin:provision` in the Railway Console) and the tester if needed. Then set "Hosting region" in admin → Ρυθμίσεις → Νομικά.
+2. Family testing on real phones (LAUNCH_CHECKLIST.md); the owner sends screenshots or recordings of problems.
+3. Stripe in test mode (BILLING_AND_ADMIN.md §2); link prices in admin → Πλάνα.
+4. Business details in admin → Ρυθμίσεις → Νομικά.
+
+Before real customers: a domain (verify in Brevo with SPF/DKIM/DMARC, set `MAIL_FROM`, add a custom domain in Railway), lawyer review of the legal texts, Stripe live mode, and a separate production environment with **new** secrets (the staging secrets were shown in a chat).
