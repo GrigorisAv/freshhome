@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { haptic } from '@/lib/haptics';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
-import { AppText, Avatar, Icon, type IconName } from './ui';
+import { AppText, Avatar, BrandMark, Icon, type IconName } from './ui';
 
 type TabKey = 'home' | 'lists' | 'nutrition' | 'spending' | 'more';
 const TAB_META: Record<string, { icon: IconName; key: TabKey }> = {
@@ -45,7 +45,7 @@ export function TabBar({ state, navigateToTab, emitter, insets, wide }: BottomTa
       <View accessibilityRole="tablist" style={[styles.sidebar, { backgroundColor: colors.surface, borderRightColor: colors.hairline, paddingTop: insets.top + space.xl, paddingHorizontal: space.md }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, marginBottom: space.xl }}>
           <View style={{ width: 34, height: 34, borderRadius: radius.sm, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="leaf" size={19} color="#FFFFFF" weight="semibold" />
+            <BrandMark size={22} background={colors.brand} />
           </View>
           <AppText variant="title3">FreshHome</AppText>
         </View>

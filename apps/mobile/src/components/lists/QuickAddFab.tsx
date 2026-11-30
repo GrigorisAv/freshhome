@@ -7,7 +7,11 @@ import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme/theme';
 import { WIDE_BREAKPOINT } from '@/theme/tokens';
 
-/** Prominent quick-add: opens the main list with the add field focused. Thumb-reachable, bottom-right. */
+/**
+ * Prominent quick-add: opens the main list with the add field focused. Thumb-reachable, bottom-right.
+ * It lives inside the tab screen, which already ends at the tab bar, so it sits 16pt above it
+ * (the screen passes `fabInset` to keep its last card clear of the button).
+ */
 export function QuickAddFab({ listId }: { listId: string | undefined }) {
   const { t } = useTranslation();
   const { colors, elevation } = useTheme();
@@ -26,7 +30,8 @@ export function QuickAddFab({ listId }: { listId: string | undefined }) {
         {
           position: 'absolute',
           right: 20,
-          bottom: insets.bottom + (wide ? 28 : 84),
+          // Phone: the scene ends at the bottom tab bar (which owns the safe area). Wide: the tab bar is a sidebar.
+          bottom: wide ? insets.bottom + 28 : 16,
           width: 60,
           height: 60,
           borderRadius: 30,

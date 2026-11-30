@@ -52,6 +52,7 @@ export default function ListsTab() {
         wide
         title={t('lists.title')}
         tabBarInset
+        fabInset={!readOnly}
         refreshing={lists.isRefetching}
         onRefresh={() => void lists.refetch()}
         headerRight={!readOnly ? <Button title={t('lists.newList')} icon="add" size="md" variant="secondary" fullWidth={false} onPress={() => setCreating((v) => !v)} /> : undefined}

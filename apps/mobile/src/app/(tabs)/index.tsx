@@ -45,6 +45,7 @@ export default function Home() {
     <View style={{ flex: 1 }}>
     <Screen
       tabBarInset
+      fabInset={household?.role !== 'READ_ONLY'}
       title={greeting}
       headerTop={
         <AppText variant="overline" tone="secondary" accessibilityLabel={today}>
