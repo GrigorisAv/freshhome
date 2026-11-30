@@ -2,7 +2,14 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: a broken e-mail setting no longer takes staging offline ✅
+## Latest round: new icon, page transitions, quick-add button fix ✅
+
+- **New app icon (owner's choice "A"):** a white house with a green leaf inside, on the green gradient. One set of shapes drives every icon (`apps/mobile/scripts/generate-icons.mjs`: 192/512, maskable, iPhone touch icon, favicon, and a one-colour notification badge with the leaf cut out) and the in-app logo (`src/components/ui/BrandMark.tsx`: welcome screen, desktop sidebar, admin sidebar). Installed PWAs pick up the new icon when the browser refreshes the manifest; iPhones may need the app re-added to the Home Screen.
+- **Page transitions:** every screen fades in and rises 12pt over 260ms whenever it comes into view, including when a tab is selected again (`Screen.tsx`, Reanimated). Switched off when the device asks for reduced motion.
+- **Quick-add (+) button covered the last card** on Home and Λίστες: it was placed 84pt above the tab bar (a value meant for overlays drawn over the whole window), but the tab screen already ends at the tab bar. Now 16pt above the tab bar, and screens with the button (`fabInset`) keep enough bottom space that nothing ends up under it.
+- **Verified in the browser** (iPhone 13 size, Greek): Home scrolled to the end shows the last card fully clear of the button; repeat tab switches show the fade-and-rise; the welcome screen shows the new mark; all generated icon sizes checked. Mobile typecheck clean.
+
+## Earlier round: a broken e-mail setting no longer takes staging offline ✅
 
 - **What happened on staging:** `MAIL_DRIVER=api` was set but `MAIL_API_KEY` reached the app empty. The startup check refused to boot, so the whole app went offline over an e-mail setting.
 - **Now:** a missing or wrong `MAIL_API_PROVIDER` or `MAIL_API_KEY` turns e-mail **off** and the app keeps running. The reason, naming the exact variable, is logged at startup, shown by preflight (blocking) and by `npm run mail:test`. Pasted values are cleaned (spaces, quotes, trailing newline, `Brevo` → `brevo`). A Brevo SMTP key (`xsmtpsib-`) is recognised and explained. Key values are never echoed.

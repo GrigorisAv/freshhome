@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, useWide } from '@/components/admin/AdminKit';
-import { AppText, Button, EmptyState, Icon, type IconName } from '@/components/ui';
+import { AppText, BrandMark, Button, EmptyState, Icon, type IconName } from '@/components/ui';
 import { billingApi } from '@/lib/api';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
@@ -71,7 +71,7 @@ export default function AdminLayout() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, marginBottom: space.md }}>
             <View style={{ width: 32, height: 32, borderRadius: radius.sm, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="leaf" size={18} color={colors.onAccent} />
+              <BrandMark size={21} background={colors.accent} color={colors.onAccent} />
             </View>
             <View>
               <AppText variant="headline">FreshHome</AppText>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppleSignInNotice } from '@/components/AppleSignInButton';
-import { AppText, Button, Icon, type IconName } from '@/components/ui';
+import { AppText, BrandMark, Button, Icon, type IconName } from '@/components/ui';
 import { useTheme } from '@/theme/theme';
 
 export default function Welcome() {
@@ -20,7 +20,7 @@ export default function Welcome() {
     <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top + space.xxxl, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.xl }}>
       <View style={{ flex: 1, gap: space.xl }}>
         <View style={{ width: 64, height: 64, borderRadius: radius.lg, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="leaf" size={32} color={colors.onAccent} weight="semibold" />
+          <BrandMark size={38} background={colors.accent} color={colors.onAccent} />
         </View>
         <View style={{ gap: space.sm }}>
           <AppText variant="title1" accessibilityRole="header">
