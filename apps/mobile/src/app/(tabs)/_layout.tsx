@@ -14,6 +14,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarPosition: wide ? 'left' : 'bottom',
         sceneStyle: { backgroundColor: colors.background },
+        // Switching tabs shifts the old and new screen slightly left/right (toward the tab tapped),
+        // cross-fading them: both pages move together, so there is no blank frame in between.
+        animation: wide ? 'fade' : 'shift',
       }}
     >
       <Tabs.Screen name="index" />

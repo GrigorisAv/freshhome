@@ -8,7 +8,7 @@ import { usePwa } from '@/lib/pwa';
 import { AppText, Avatar, Button, Card, EmptyState, Icon, InlineAlert, Screen, Skeleton } from '@/components/ui';
 import { intlLocale } from '@/i18n';
 import { formatCurrency, hourIn } from '@/lib/format';
-import { QuickAddFab } from '@/components/lists/QuickAddFab';
+import { QuickAddButton } from '@/components/lists/QuickAddButton';
 import { ExpiringCard } from '@/components/pantry/ExpiringCard';
 import { useList, useLists } from '@/lib/lists';
 import { useActiveHousehold, useMe } from '@/lib/queries';
@@ -45,8 +45,8 @@ export default function Home() {
     <View style={{ flex: 1 }}>
     <Screen
       tabBarInset
-      fabInset={household?.role !== 'READ_ONLY'}
       title={greeting}
+      headerRight={household?.role !== 'READ_ONLY' ? <QuickAddButton listId={mainList?.id} /> : undefined}
       headerTop={
         <AppText variant="overline" tone="secondary" accessibilityLabel={today}>
           {overlineCase(today)}
@@ -177,7 +177,6 @@ export default function Home() {
 
       {household ? <ExpiringCard householdId={household.id} /> : null}
     </Screen>
-    {household?.role !== 'READ_ONLY' ? <QuickAddFab listId={mainList?.id} /> : null}
     </View>
   );
 }
