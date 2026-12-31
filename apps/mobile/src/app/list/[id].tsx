@@ -83,6 +83,25 @@ export default function ListDetail() {
     >
       {readOnly ? <InlineAlert tone="info" message={t('lists.readOnly')} /> : <QuickAdd householdId={householdId} autoFocus={add === '1'} exclude={pending.map((i) => i.name)} onAdd={(input) => addItem.mutate({ ...input, id: newId() })} />}
 
+      {pending.length > 0 ? (
+        <Pressable accessibilityRole="button" accessibilityHint={t('lists.prices.openHint')} onPress={() => router.push(`/prices/${list.id}` as never)}>
+          {({ pressed }) => (
+            <Card tone="accent" style={{ opacity: pressed ? 0.85 : 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Icon name="wallet" size={22} color={colors.accentStrong} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="headline">{t('lists.prices.open')}</AppText>
+                  <AppText variant="footnote" tone="secondary">
+                    {t('lists.prices.openHint')}
+                  </AppText>
+                </View>
+                <Icon name="chevronRight" size={16} color={colors.textSecondary} />
+              </View>
+            </Card>
+          )}
+        </Pressable>
+      ) : null}
+
       {total === 0 ? (
         <Card>
           <EmptyState icon="list" title={t('lists.empty')} body={t('lists.emptyBody')} />

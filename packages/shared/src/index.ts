@@ -8,3 +8,4 @@ export * from './inventory-status.js';
 export * from './schemas.js';
 export * from './outbox.js';
 export * from './barcode.js';
+export * from './prices.js';

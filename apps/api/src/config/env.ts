@@ -50,6 +50,15 @@ const envSchema = z.object({
   /** Directory of the built PWA (expo export). Served by the API in production. */
   WEB_DIST_DIR: z.string().optional(),
 
+  /**
+   * Subscriptions on/off. Off (the default): FreshHome is a private app, everyone gets every
+   * feature for free, payment endpoints answer 404 and the PWA hides all plan and payment screens.
+   * The Stripe code stays in place so billing can be switched back on later.
+   */
+  BILLING_ENABLED: bool.default(false),
+  /** Household size when billing is off (owner included). */
+  FREE_MEMBER_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
+
   // Billing (Stripe). Test keys only until live mode is explicitly approved.
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),

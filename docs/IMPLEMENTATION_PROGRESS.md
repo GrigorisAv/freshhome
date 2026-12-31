@@ -2,7 +2,34 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: transitions and quick-add, second pass (owner feedback on a real iPhone) ✅
+## Latest round: supermarket price comparison ✅ (waiting for real price data)
+
+- **Owner request:** see which supermarket is cheapest for the whole list, with similar products suggested when a store doesn't have an item. Details: docs/PRICE_COMPARISON.md.
+- **Data:** the owner chose to ask Data for Greece (weekly dataset built from PosoKanei.gov.gr). The request e-mail was drafted in the owner's Gmail on 31/12/2026. Until their file arrives, no real prices are loaded.
+- **Built (works with any CSV of the same shape):**
+  - Tables `PriceChain`, `PriceProduct`, `PriceQuote`, `PriceImport` (migration `20261231120000_price_comparison`, additive).
+  - Import from the **admin panel** (Τιμές σούπερ μάρκετ: upload a CSV in the browser; audited) or from a terminal (`npm run prices:import`). It accepts Greek or English column names, `,` or `;`, and `1,59` or `1.59`. Bad rows are reported. The newest price wins, and an older file never overwrites it.
+  - Matching in `packages/shared/src/prices.ts`: Greek-aware words, plurals and sizes; barcode → exact; otherwise the best name match sold by the most chains; substitutes from the same aisle with a similar name and size; median estimates for missing items; chains missing more than half the items are not ranked.
+  - `GET /lists/:listId/price-comparison` (household readers only).
+  - PWA: a «Πού βγαίνει φθηνότερα;» card on the list. The comparison screen shows the cheapest chain and the saving, ranked chains with exact/similar/missing counts, the lines on tap with badges, items not found, and the source and date.
+- **Tests:** 10 unit tests (shared) and 6 API tests: import, newest-price rule, comparison, access, and admin upload (others get 404). In total 123 API + 93 shared pass; typecheck clean.
+- **Verified in the browser** with the invented sample file (local only): Lidl cheapest at 10,38 € with a feta substitute, «Ταχίνι» not found, and the admin upload with skipped-row reporting.
+
+## Earlier round: private app, no subscriptions (owner decision) ✅
+
+- **Owner decision (31/12/2026):** FreshHome is a personal or family app. No subscription plans, no payments. Sign-up is invite-only.
+- **`BILLING_ENABLED`** (default `false`), with `FREE_MEMBER_LIMIT` (default 10). With billing off:
+  - everyone has full access (`source: FREE`, the Family tier, a household of up to 10);
+  - every payment endpoint (checkout, portal, invoices, downgrade preview, webhook) answers 404, `/billing/plans` is empty, and `/billing/status` and `/app/config` report `billingEnabled: false`.
+- The Stripe code is kept but switched off, so billing can come back with `BILLING_ENABLED=true`.
+- **Invite-only by default:** when the administrator has not chosen, registration is closed for a private app. Only people with a pending e-mail invitation can sign up. The administrator can still open it (admin → Ρυθμίσεις). The admin toggle now shows the server's effective value.
+- **PWA:** no Subscription row in Περισσότερα; `/billing` redirects home; admin has no Plans or Finance sections and no payments badge; the overview shows only users; the trial note is gone from reminder settings.
+- **Tests:** `test/private-mode.spec.ts` (4 tests): config, a stranger is refused while an e-mail invitee can sign up, both get full access, every payment endpoint returns 404, and the admin can reopen sign-up. The other suites run with `BILLING_ENABLED=true`. In total 117 API + 83 shared pass; typecheck clean.
+- **Verified in the browser** (iPhone 13 size): Περισσότερα, the /billing redirect, the admin overview and the Family screen ("1 από 10 θέσεις").
+- **Still to do:** the Terms of use still describe subscriptions, trials and the right of withdrawal for paid plans. Simplify them before anyone outside the family uses the app (lawyer review).
+- **Price comparison (requested, pending a data source):** PosoKanei.gov.gr (which replaced e-katanalotis, all chains since 09/2026) refuses automated requests. Data for Greece republishes it weekly but only on request. Waiting for the owner to choose the data route.
+
+## Earlier round: transitions and quick-add, second pass (owner feedback on a real iPhone) ✅
 
 - **Owner's recording:** on each tab change the new screen flashed in from transparent (a blank frame, very visible in dark mode); the floating + still covered cards while scrolling; "Προσθήκη αγοράς" ran off the right edge of Οικονομικά.
 - **Tabs:** the tab navigator's own `shift` transition (fade on wide screens): the old and new screens cross-fade and shift slightly toward the tab tapped, so both move together with no blank frame. The per-screen focus animation was removed from tab screens.
@@ -416,8 +443,11 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-1. Phone testing in GitHub Codespaces (docs/PHONE_TESTING.md).
-2. Railway staging (docs/RAILWAY_STAGING.md): create the project, run `npm run railway:vars`, deploy, provision the admin, run preflight.
-3. E-mail on staging (RAILWAY_STAGING.md → Connecting e-mail; unblocks sign-up), then Stripe test keys.
-4. Lawyer review of the legal texts; business details in admin → Ρυθμίσεις → Νομικά.
-5. Real-device checks (LAUNCH_CHECKLIST.md), then production.
+**Staging status (31/12/2026):** live at https://freshhomeapi-production.up.railway.app (Railway Hobby, **EU West, Amsterdam**; the environment is still named "production" but `APP_ENV=staging`). Postgres connected, super admin with 2FA, Brevo e-mail working (single sender `itsdagregor@gmail.com`; lands in spam until a domain is verified). **Private app**: no subscriptions, sign-up by invitation.
+
+Next:
+1. Invite the owner's wife by e-mail (Οικογένεια → Πρόσκληση). Check that admin → Ρυθμίσεις → "Εγγραφές" is **off** (it may have been saved as on earlier).
+2. **Supermarket price comparison:** built. Waiting for Data for Greece's reply. When their file arrives, upload it in admin → Τιμές σούπερ μάρκετ (adjust the column names in `price-import.service.ts` if theirs differ).
+3. Family testing on real phones; business details in admin → Ρυθμίσεις → Νομικά; simplify the Terms (no subscriptions).
+
+Before others use it: a domain (verify in Brevo with SPF/DKIM/DMARC, set `MAIL_FROM`, add a custom domain in Railway), lawyer review of the legal texts, and new secrets for a production environment (the staging secrets were shown in a chat).

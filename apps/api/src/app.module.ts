@@ -12,6 +12,7 @@ import { HouseholdsModule } from './households/households.module.js';
 import { ListsModule } from './lists/lists.controller.js';
 import { NotificationsModule, NotifierModule } from './notifications/notifications.controller.js';
 import { NutritionModule } from './nutrition/nutrition.controller.js';
+import { PricesModule } from './prices/prices.controller.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { UsersController } from './users/users.controller.js';
 
@@ -42,6 +43,7 @@ export class AppModule {
         NotifierModule,
         NotificationsModule,
         NutritionModule,
+        PricesModule,
         AdminModule,
       ],
       controllers: [HealthController, UsersController],

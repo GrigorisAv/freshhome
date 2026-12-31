@@ -1,12 +1,15 @@
-import { Controller, Get, Injectable } from '@nestjs/common';
+import { Controller, Get, Inject, Injectable } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/auth.decorators.js';
 import { LEGAL_OPERATOR_FIELDS, LEGAL_REQUIRED_FIELDS, LEGAL_VERSIONS, type LegalInfoDto, type LegalOperatorDto } from '@freshhome/shared';
+import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface PublicAppConfig {
   maintenance: { enabled: boolean; message: string };
   registrationOpen: boolean;
+  /** Subscriptions switched on? Off: a private app, the PWA hides every plan and payment screen. */
+  billingEnabled: boolean;
   announcement: string;
   support: { email: string };
   legal: { privacyUrl: string; termsUrl: string };
@@ -23,7 +26,10 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 export class AppSettingsService {
   private cache: { at: number; value: PublicAppConfig } | null = null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   invalidate(): void {
     this.cache = null;
@@ -37,7 +43,10 @@ export class AppSettingsService {
     const s = Object.fromEntries(rows.map((r) => [r.key, obj(r.value)]));
     const value: PublicAppConfig = {
       maintenance: { enabled: s['maintenance']?.['enabled'] === true, message: str(s['maintenance']?.['message']) },
-      registrationOpen: s['registration']?.['open'] !== false,
+      // Until the administrator decides, a private app (billing off) is invite-only: only people
+      // with a pending e-mail invitation can sign up. A paid app is open by default.
+      registrationOpen: typeof s['registration']?.['open'] === 'boolean' ? s['registration']['open'] === true : this.env.BILLING_ENABLED,
+      billingEnabled: this.env.BILLING_ENABLED,
       announcement: str(s['announcement']?.['text']),
       support: { email: str(s['support']?.['email']) },
       legal: { privacyUrl: str(s['legal']?.['privacyUrl']), termsUrl: str(s['legal']?.['termsUrl']) },

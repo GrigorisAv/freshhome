@@ -35,6 +35,11 @@ export class EntitlementService {
   async ownEntitlement(userId: string, now = new Date()): Promise<EntitlementDto> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
 
+    // Private app (billing off): everyone has every feature, with a household of FREE_MEMBER_LIMIT people.
+    if (!this.env.BILLING_ENABLED) {
+      return this.dto({ access: 'FULL', tier: 'FAMILY', source: user.platformRole === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'FREE', memberLimit: this.env.FREE_MEMBER_LIMIT });
+    }
+
     if (user.platformRole === 'SUPER_ADMIN') {
       return this.dto({ access: 'FULL', tier: 'FAMILY', source: 'SUPER_ADMIN', memberLimit: await this.currentLimit('FAMILY') });
     }

@@ -9,7 +9,7 @@ import { toast } from '@/components/Toaster';
 import { AppText, Button, Card, InlineAlert, ListGroup, Screen, Skeleton, TextField } from '@/components/ui';
 import { errorMessage } from '@/lib/errors';
 import { disablePushOnThisDevice, enablePush, notificationSettingsApi, pushState, type PushState } from '@/lib/push';
-import { useActiveHousehold } from '@/lib/queries';
+import { useActiveHousehold, useBillingEnabled } from '@/lib/queries';
 import { useTheme } from '@/theme/theme';
 
 const DAYS = [7, 3, 1, 0] as const;
@@ -34,6 +34,7 @@ function Toggle({ label, hint, value, onChange }: { label: string; hint?: string
 }
 
 export default function NotificationSettings() {
+  const billingEnabled = useBillingEnabled() === true;
   const { t } = useTranslation();
   const { space } = useTheme();
   const qc = useQueryClient();
@@ -227,11 +228,13 @@ export default function NotificationSettings() {
         </View>
       </ListGroup>
 
-      <Card tone="muted">
-        <AppText variant="footnote" tone="secondary">
-          {t('reminders.trialNote')}
-        </AppText>
-      </Card>
+      {billingEnabled ? (
+        <Card tone="muted">
+          <AppText variant="footnote" tone="secondary">
+            {t('reminders.trialNote')}
+          </AppText>
+        </Card>
+      ) : null}
       <Button title={t('reminders.save')} onPress={() => void save()} loading={saving} />
     </Screen>
   );

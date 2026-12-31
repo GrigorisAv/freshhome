@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { billingApi } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatCurrency } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { queryKeys, useActiveHousehold, useMe } from '@/lib/queries';
+import { queryKeys, useActiveHousehold, useBillingEnabled, useMe } from '@/lib/queries';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
 
@@ -24,7 +24,15 @@ const fmtDate = (d: Date, tz: string) => new Intl.DateTimeFormat('en-GB', { time
  * visible cancellation), and subscription status / Customer Portal for subscribers.
  * Access is granted only by the server after Stripe's webhook — never by the redirect.
  */
+/** With subscriptions switched off (private app) there is nothing to buy: go home instead. */
 export default function Billing() {
+  const billingEnabled = useBillingEnabled();
+  if (billingEnabled === false) return <Redirect href="/" />;
+  if (billingEnabled === undefined) return null;
+  return <BillingScreen />;
+}
+
+function BillingScreen() {
   const { t, i18n } = useTranslation();
   const { colors, space, radius } = useTheme();
   const qc = useQueryClient();

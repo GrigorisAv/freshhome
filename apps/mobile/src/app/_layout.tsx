@@ -159,6 +159,7 @@ function Root() {
           <Stack.Screen name="notifications" />
           <Stack.Screen name="notification-settings" />
           <Stack.Screen name="list/[id]" />
+          <Stack.Screen name="prices/[id]" />
           <Stack.Screen name="shop/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="checkout/[id]" />
           <Stack.Screen name="pantry/index" />

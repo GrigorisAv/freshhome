@@ -75,6 +75,8 @@ export const householdApi = {
 export interface AppConfig {
   maintenance: { enabled: boolean; message: string };
   registrationOpen: boolean;
+  /** Subscriptions switched on? Off (private app): every plan, trial and payment screen is hidden. */
+  billingEnabled: boolean;
   announcement: string;
   support: { email: string };
   legal: { privacyUrl: string; termsUrl: string };
@@ -101,7 +103,7 @@ export const notificationsApi = {
 };
 
 export const billingApi = {
-  status: () => rawRequest<{ payments: 'disabled' | 'test' | 'live' }>('/billing/status'),
+  status: () => rawRequest<{ payments: 'disabled' | 'test' | 'live'; billingEnabled?: boolean }>('/billing/status'),
   plans: (locale: 'el' | 'en') => rawRequest<PublicPlanDto[]>(`/billing/plans?locale=${locale}`),
   checkout: (priceId: string) =>
     request<{ url: string; trialDays: number }>('/billing/checkout', { method: 'POST', body: { priceId, acceptRecurring: true } }),
