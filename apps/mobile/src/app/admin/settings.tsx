@@ -9,6 +9,7 @@ import { AppText, Button, Card, InlineAlert, Screen, Skeleton, TextField } from 
 import { adminApi } from '@/lib/adminApi';
 import { errorMessage } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
+import { useBillingEnabled } from '@/lib/queries';
 import { useTheme } from '@/theme/theme';
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -30,6 +31,7 @@ function ToggleRow({ label, hint, value, onChange }: { label: string; hint: stri
 }
 
 export default function AdminSettings() {
+  const billingEnabled = useBillingEnabled();
   const { t } = useTranslation();
   const { space } = useTheme();
   const qc = useQueryClient();
@@ -47,11 +49,13 @@ export default function AdminSettings() {
     const s = q.data;
     setMaintenance(obj(s['maintenance'])['enabled'] === true);
     setMaintenanceMessage(str(obj(s['maintenance'])['message']));
-    setRegistrationOpen(obj(s['registration'])['open'] !== false);
+    // Unset means the server default: invite-only for a private app, open when subscriptions are on.
+    const open = obj(s['registration'])['open'];
+    setRegistrationOpen(typeof open === 'boolean' ? open : billingEnabled === true);
     setAnnouncement(str(obj(s['announcement'])['text']));
     setSupportEmail(str(obj(s['support'])['email']));
     setLegal(Object.fromEntries(LEGAL_OPERATOR_FIELDS.map((k) => [k, str(obj(s['legal'])[k])])));
-  }, [q.data]);
+  }, [q.data, billingEnabled]);
 
   const save = useMutation({
     mutationFn: async () => {

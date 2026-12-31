@@ -190,7 +190,8 @@ export interface PublicPlanDto {
   prices: Array<{ id: string; interval: BillingIntervalDto; amountCents: number; currency: string; trialDays: number; purchasable: boolean }>;
 }
 
-export type EntitlementSource = 'SUPER_ADMIN' | 'COMPLIMENTARY' | 'SUBSCRIPTION' | 'HOUSEHOLD_MEMBER' | 'NONE';
+/** FREE: billing is switched off (private app) — everyone has full access. */
+export type EntitlementSource = 'SUPER_ADMIN' | 'COMPLIMENTARY' | 'SUBSCRIPTION' | 'HOUSEHOLD_MEMBER' | 'FREE' | 'NONE';
 export type AccessState = 'FULL' | 'GRACE' | 'RESTRICTED';
 
 export interface EntitlementDto {

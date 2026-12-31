@@ -13,7 +13,7 @@ import { confirmAction } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { haptic } from '@/lib/haptics';
 import { usePwa } from '@/lib/pwa';
-import { queryKeys, useActiveHousehold, useMe } from '@/lib/queries';
+import { queryKeys, useActiveHousehold, useBillingEnabled, useMe } from '@/lib/queries';
 import { type AppearancePreference, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
@@ -28,6 +28,7 @@ export default function More() {
   const signOut = useSession((s) => s.signOut);
   const me = useMe();
   const { household } = useActiveHousehold();
+  const billingEnabled = useBillingEnabled();
   const appearance = usePreferences((s) => s.appearance);
   const setAppearance = usePreferences((s) => s.setAppearance);
   const setLanguagePref = usePreferences((s) => s.setLanguage);
@@ -175,7 +176,7 @@ export default function More() {
 
       <ListGroup title={t('more.account')} footer={t('profile.version', { version })}>
         {user && user.platformRole !== 'USER' ? <ListRow icon="shield" iconTone="info" title={t('admin.open')} onPress={() => router.push('/admin' as never)} /> : null}
-        <ListRow icon="card" title={t('profile.subscription')} onPress={() => router.push('/billing')} />
+        {billingEnabled ? <ListRow icon="card" title={t('profile.subscription')} onPress={() => router.push('/billing')} /> : null}
         <ListRow icon="key" title={t('profile.security')} onPress={() => router.push('/security')} />
         {Platform.OS === 'web' && !installed ? <ListRow icon="install" title={t('profile.installApp')} onPress={() => router.push('/install')} /> : null}
         <ListRow icon="download" iconTone="info" title={t('profile.exportData')} onPress={() => exportData.mutate()} />

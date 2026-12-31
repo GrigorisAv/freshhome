@@ -56,7 +56,7 @@ const adminEn: DeepStrings<typeof adminEl> = {
     unverified: 'Email not confirmed',
   },
   access: { FULL: 'Full', GRACE: 'Grace period', RESTRICTED: 'Restricted' },
-  source: { SUPER_ADMIN: 'Platform owner', COMPLIMENTARY: 'Complimentary', SUBSCRIPTION: 'Subscription', HOUSEHOLD_MEMBER: 'Family member', NONE: 'No plan' },
+  source: { SUPER_ADMIN: 'Platform owner', COMPLIMENTARY: 'Complimentary', SUBSCRIPTION: 'Subscription', HOUSEHOLD_MEMBER: 'Family member', FREE: 'Free (private app)', NONE: 'No plan' },
   role: { USER: 'User', ADMIN: 'Administrator', SUPER_ADMIN: 'Super administrator' },
   tier: { PERSONAL: 'Personal', FAMILY: 'Family' },
   status: { ACTIVE: 'Active', SUSPENDED: 'Suspended' },

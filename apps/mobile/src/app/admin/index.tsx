@@ -6,12 +6,15 @@ import { intlLocale } from '@/i18n';
 import { adminApi, compact, pct } from '@/lib/adminApi';
 import { errorMessage } from '@/lib/errors';
 import { formatCurrency } from '@/lib/format';
+import { useBillingEnabled } from '@/lib/queries';
 
 export default function AdminOverview() {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ['admin', 'overview'], queryFn: adminApi.overview, refetchInterval: 60_000 });
   const loc = intlLocale();
   const d = q.data;
+  // Subscriptions, revenue and payouts only mean something when billing is switched on.
+  const billingEnabled = useBillingEnabled() === true;
   const n = (v: number) => compact(v, loc);
   const eur = (c: number) => formatCurrency(c, 'EUR');
 
@@ -45,35 +48,39 @@ export default function AdminOverview() {
               <StatTile label={t('admin.kpi.complimentary')} value={n(d.users.complimentary)} />
             </TileGrid>
           </Section>
-          <Section title={t('admin.sections.subscriptions')}>
-            <TileGrid>
-              <StatTile label={t('admin.kpi.active')} value={n(d.subscriptions.active)} />
-              <StatTile label={t('admin.kpi.trialing')} value={n(d.subscriptions.trialing)} />
-              <StatTile label={t('admin.kpi.personal')} value={n(d.subscriptions.personal)} />
-              <StatTile label={t('admin.kpi.family')} value={n(d.subscriptions.family)} />
-              <StatTile label={t('admin.kpi.pastDue')} value={n(d.subscriptions.pastDue)} tone={d.subscriptions.pastDue > 0 ? 'warning' : 'default'} />
-              <StatTile label={t('admin.kpi.failed30')} value={n(d.failedPayments30d)} tone={d.failedPayments30d > 0 ? 'danger' : 'default'} />
-              <StatTile label={t('admin.kpi.canceled')} value={n(d.subscriptions.canceled)} />
-              <StatTile label={t('admin.kpi.expired')} value={n(d.subscriptions.expired)} />
-              <StatTile label={t('admin.kpi.conversion')} value={pct(d.trialConversionRate, loc)} />
-              <StatTile label={t('admin.kpi.churn')} value={pct(d.churn30d, loc)} />
-            </TileGrid>
-          </Section>
-          <Section title={t('admin.sections.recurring')} note={t('admin.recurringNote')}>
-            <TileGrid>
-              <StatTile label={t('admin.kpi.mrr')} value={eur(d.recurring.mrrCents)} />
-              <StatTile label={t('admin.kpi.arr')} value={eur(d.recurring.arrCents)} />
-            </TileGrid>
-          </Section>
-          <Section title={t('admin.sections.cash')} note={t('admin.collectedNote')}>
-            <TileGrid>
-              <StatTile label={t('admin.kpi.collected30')} value={eur(d.collected.last30dCents)} />
-              <StatTile label={t('admin.kpi.collectedAll')} value={eur(d.collected.allTimeCents)} />
-            </TileGrid>
-          </Section>
-          <AppText variant="caption" tone="tertiary">
-            {t(`admin.mode.${d.paymentsMode}`)}
-          </AppText>
+          {billingEnabled ? (
+            <>
+            <Section title={t('admin.sections.subscriptions')}>
+              <TileGrid>
+                <StatTile label={t('admin.kpi.active')} value={n(d.subscriptions.active)} />
+                <StatTile label={t('admin.kpi.trialing')} value={n(d.subscriptions.trialing)} />
+                <StatTile label={t('admin.kpi.personal')} value={n(d.subscriptions.personal)} />
+                <StatTile label={t('admin.kpi.family')} value={n(d.subscriptions.family)} />
+                <StatTile label={t('admin.kpi.pastDue')} value={n(d.subscriptions.pastDue)} tone={d.subscriptions.pastDue > 0 ? 'warning' : 'default'} />
+                <StatTile label={t('admin.kpi.failed30')} value={n(d.failedPayments30d)} tone={d.failedPayments30d > 0 ? 'danger' : 'default'} />
+                <StatTile label={t('admin.kpi.canceled')} value={n(d.subscriptions.canceled)} />
+                <StatTile label={t('admin.kpi.expired')} value={n(d.subscriptions.expired)} />
+                <StatTile label={t('admin.kpi.conversion')} value={pct(d.trialConversionRate, loc)} />
+                <StatTile label={t('admin.kpi.churn')} value={pct(d.churn30d, loc)} />
+              </TileGrid>
+            </Section>
+            <Section title={t('admin.sections.recurring')} note={t('admin.recurringNote')}>
+              <TileGrid>
+                <StatTile label={t('admin.kpi.mrr')} value={eur(d.recurring.mrrCents)} />
+                <StatTile label={t('admin.kpi.arr')} value={eur(d.recurring.arrCents)} />
+              </TileGrid>
+            </Section>
+            <Section title={t('admin.sections.cash')} note={t('admin.collectedNote')}>
+              <TileGrid>
+                <StatTile label={t('admin.kpi.collected30')} value={eur(d.collected.last30dCents)} />
+                <StatTile label={t('admin.kpi.collectedAll')} value={eur(d.collected.allTimeCents)} />
+              </TileGrid>
+            </Section>
+            <AppText variant="caption" tone="tertiary">
+              {t(`admin.mode.${d.paymentsMode}`)}
+            </AppText>
+            </>
+          ) : null}
         </>
       ) : null}
     </Screen>

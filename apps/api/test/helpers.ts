@@ -55,6 +55,8 @@ export async function startTestApp(envOverrides: Record<string, string> = {}): P
     AUTH_THROTTLE_LIMIT: '1000',
     THROTTLE_LIMIT: '10000',
     MAIL_DRIVER: 'log',
+    // Most suites test the paid product; private-mode.spec.ts covers BILLING_ENABLED=false.
+    BILLING_ENABLED: 'true',
     APP_PUBLIC_URL: 'freshhome://',
     ...envOverrides,
   };

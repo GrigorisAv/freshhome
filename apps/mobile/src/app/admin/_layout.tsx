@@ -21,6 +21,9 @@ const NAV: Array<{ key: NavKey; href: string; icon: IconName }> = [
   { key: 'settings', href: '/admin/settings', icon: 'appearance' },
 ];
 
+/** Plans and finance only exist when subscriptions are switched on. */
+const BILLING_ONLY: NavKey[] = ['plans', 'finance'];
+
 function isActive(pathname: string, href: string) {
   return href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
 }
@@ -59,8 +62,11 @@ export default function AdminLayout() {
     );
   }
 
+  const billingEnabled = status.data?.billingEnabled === true;
+  const nav = NAV.filter((n) => billingEnabled || !BILLING_ONLY.includes(n.key));
   const mode = status.data?.payments ?? 'disabled';
-  const modeBadge = <Badge label={t(`admin.mode.${mode}`)} tone={mode === 'live' ? 'accent' : mode === 'test' ? 'info' : 'warning'} />;
+  // A private app has no payments at all, so there is no payment mode to show.
+  const modeBadge = billingEnabled ? <Badge label={t(`admin.mode.${mode}`)} tone={mode === 'live' ? 'accent' : mode === 'test' ? 'info' : 'warning'} /> : null;
 
   if (wide) {
     return (
@@ -81,7 +87,7 @@ export default function AdminLayout() {
             </View>
           </View>
           <View style={{ paddingHorizontal: space.sm, marginBottom: space.md }}>{modeBadge}</View>
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = isActive(pathname, n.href);
             return (
               <Pressable
@@ -134,7 +140,7 @@ export default function AdminLayout() {
           {modeBadge}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = isActive(pathname, n.href);
             return (
               <Pressable

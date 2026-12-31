@@ -2,7 +2,21 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: transitions and quick-add, second pass (owner feedback on a real iPhone) ✅
+## Latest round: private app, no subscriptions (owner decision) ✅
+
+- **Owner decision (31/12/2026):** FreshHome is a personal or family app. No subscription plans, no payments. Sign-up is invite-only.
+- **`BILLING_ENABLED`** (default `false`), with `FREE_MEMBER_LIMIT` (default 10). With billing off:
+  - everyone has full access (`source: FREE`, the Family tier, a household of up to 10);
+  - every payment endpoint (checkout, portal, invoices, downgrade preview, webhook) answers 404, `/billing/plans` is empty, and `/billing/status` and `/app/config` report `billingEnabled: false`.
+- The Stripe code is kept but switched off, so billing can come back with `BILLING_ENABLED=true`.
+- **Invite-only by default:** when the administrator has not chosen, registration is closed for a private app. Only people with a pending e-mail invitation can sign up. The administrator can still open it (admin → Ρυθμίσεις). The admin toggle now shows the server's effective value.
+- **PWA:** no Subscription row in Περισσότερα; `/billing` redirects home; admin has no Plans or Finance sections and no payments badge; the overview shows only users; the trial note is gone from reminder settings.
+- **Tests:** `test/private-mode.spec.ts` (4 tests): config, a stranger is refused while an e-mail invitee can sign up, both get full access, every payment endpoint returns 404, and the admin can reopen sign-up. The other suites run with `BILLING_ENABLED=true`. In total 117 API + 83 shared pass; typecheck clean.
+- **Verified in the browser** (iPhone 13 size): Περισσότερα, the /billing redirect, the admin overview and the Family screen ("1 από 10 θέσεις").
+- **Still to do:** the Terms of use still describe subscriptions, trials and the right of withdrawal for paid plans. Simplify them before anyone outside the family uses the app (lawyer review).
+- **Price comparison (requested, pending a data source):** PosoKanei.gov.gr (which replaced e-katanalotis, all chains since 09/2026) refuses automated requests. Data for Greece republishes it weekly but only on request. Waiting for the owner to choose the data route.
+
+## Earlier round: transitions and quick-add, second pass (owner feedback on a real iPhone) ✅
 
 - **Owner's recording:** on each tab change the new screen flashed in from transparent (a blank frame, very visible in dark mode); the floating + still covered cards while scrolling; "Προσθήκη αγοράς" ran off the right edge of Οικονομικά.
 - **Tabs:** the tab navigator's own `shift` transition (fade on wide screens): the old and new screens cross-fade and shift slightly toward the tab tapped, so both move together with no blank frame. The per-screen focus animation was removed from tab screens.

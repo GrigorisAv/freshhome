@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HouseholdDto } from '@freshhome/shared';
 import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
-import { householdApi, meApi } from './api';
+import { appApi, householdApi, meApi } from './api';
 
 export const queryKeys = {
   me: ['me'] as const,
@@ -54,4 +54,17 @@ export function useJoinHousehold() {
       await qc.invalidateQueries({ queryKey: queryKeys.me });
     },
   });
+}
+
+/** Public app settings (maintenance, sign-up, announcement, billing on/off). */
+export function useAppConfig() {
+  return useQuery({ queryKey: ['app-config'], queryFn: appApi.config, staleTime: 5 * 60_000 });
+}
+
+/**
+ * Are subscriptions switched on? `undefined` while loading. Plan and payment UI shows only
+ * when this is `true`, so a private app never flashes a "subscribe" screen.
+ */
+export function useBillingEnabled(): boolean | undefined {
+  return useAppConfig().data?.billingEnabled;
 }

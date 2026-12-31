@@ -73,6 +73,7 @@ const adminEl = {
     COMPLIMENTARY: 'Δωρεάν',
     SUBSCRIPTION: 'Συνδρομή',
     HOUSEHOLD_MEMBER: 'Μέλος οικογένειας',
+    FREE: 'Δωρεάν (ιδιωτική εφαρμογή)',
     NONE: 'Χωρίς πρόγραμμα',
   },
   role: { USER: 'Χρήστης', ADMIN: 'Διαχειριστής', SUPER_ADMIN: 'Υπερδιαχειριστής' },
