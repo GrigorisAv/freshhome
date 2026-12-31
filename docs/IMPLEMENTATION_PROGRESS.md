@@ -430,12 +430,11 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 ## Suggested next order
 
-**Staging status (30/11/2026):** live at https://freshhomeapi-production.up.railway.app (Railway Hobby, environment still named "production" but `APP_ENV=staging`). Postgres connected, super admin with 2FA, Brevo e-mail working (single sender `itsdagregor@gmail.com`, lands in spam until a domain is verified), one family tester invited. Region: **US East (iad)**.
+**Staging status (31/12/2026):** live at https://freshhomeapi-production.up.railway.app (Railway Hobby, **EU West, Amsterdam**; the environment is still named "production" but `APP_ENV=staging`). Postgres connected, super admin with 2FA, Brevo e-mail working (single sender `itsdagregor@gmail.com`; lands in spam until a domain is verified). **Private app**: no subscriptions, sign-up by invitation.
 
-Agreed with the owner, next session:
-1. **Move staging to EU West (Amsterdam)**: service and Postgres. Data is minimal, so recreate the admin account (`npm run admin:provision` in the Railway Console) and the tester if needed. Then set "Hosting region" in admin → Ρυθμίσεις → Νομικά.
-2. Family testing on real phones (LAUNCH_CHECKLIST.md); the owner sends screenshots or recordings of problems.
-3. Stripe in test mode (BILLING_AND_ADMIN.md §2); link prices in admin → Πλάνα.
-4. Business details in admin → Ρυθμίσεις → Νομικά.
+Next:
+1. Invite the owner's wife by e-mail (Οικογένεια → Πρόσκληση). Check that admin → Ρυθμίσεις → "Εγγραφές" is **off** (it may have been saved as on earlier).
+2. **Supermarket price comparison** (owner request): cheapest supermarket for the whole list, plus suggested substitutes when a store lacks an item. Blocked on a data source: PosoKanei.gov.gr refuses automated access; Data for Greece shares its weekly PosoKanei-based dataset on request; a community dataset exists with an unclear licence.
+3. Family testing on real phones; business details in admin → Ρυθμίσεις → Νομικά; simplify the Terms (no subscriptions).
 
-Before real customers: a domain (verify in Brevo with SPF/DKIM/DMARC, set `MAIL_FROM`, add a custom domain in Railway), lawyer review of the legal texts, Stripe live mode, and a separate production environment with **new** secrets (the staging secrets were shown in a chat).
+Before others use it: a domain (verify in Brevo with SPF/DKIM/DMARC, set `MAIL_FROM`, add a custom domain in Railway), lawyer review of the legal texts, and new secrets for a production environment (the staging secrets were shown in a chat).
