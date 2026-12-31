@@ -9,12 +9,13 @@ import { billingApi } from '@/lib/api';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
 
-type NavKey = 'overview' | 'users' | 'complimentary' | 'households' | 'plans' | 'finance' | 'audit' | 'settings';
+type NavKey = 'overview' | 'users' | 'complimentary' | 'households' | 'prices' | 'plans' | 'finance' | 'audit' | 'settings';
 const NAV: Array<{ key: NavKey; href: string; icon: IconName }> = [
   { key: 'overview', href: '/admin', icon: 'home' },
   { key: 'users', href: '/admin/users', icon: 'group' },
   { key: 'complimentary', href: '/admin/complimentary', icon: 'sparkles' },
   { key: 'households', href: '/admin/households', icon: 'homeFill' },
+  { key: 'prices', href: '/admin/prices', icon: 'wallet' },
   { key: 'plans', href: '/admin/plans', icon: 'card' },
   { key: 'finance', href: '/admin/finance', icon: 'download' },
   { key: 'audit', href: '/admin/audit', icon: 'shield' },

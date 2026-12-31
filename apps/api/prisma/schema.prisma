@@ -9,9 +9,9 @@
 //    cached projection updated in the same DB transaction.
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
   importFileExtension = "js"
 }
 
@@ -225,40 +225,40 @@ enum SyncOperationState {
 // ---------------------------------------------------------------------------
 
 model User {
-  pushSubscriptions PushSubscription[]
-  id           String    @id @default(uuid(7)) @db.Uuid
-  email        String    @unique @db.VarChar(254)
-  passwordHash String?   @db.VarChar(255) // null for Sign in with Apple-only accounts
-  appleSubject String?   @unique @db.VarChar(255)
-  displayName  String    @db.VarChar(60)
-  locale       Locale    @default(el)
-  timezone     String    @default("Europe/Athens") @db.VarChar(64)
-  platformRole PlatformRole  @default(USER)
-  status       AccountStatus @default(ACTIVE)
+  pushSubscriptions  PushSubscription[]
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  email              String             @unique @db.VarChar(254)
+  passwordHash       String?            @db.VarChar(255) // null for Sign in with Apple-only accounts
+  appleSubject       String?            @unique @db.VarChar(255)
+  displayName        String             @db.VarChar(60)
+  locale             Locale             @default(el)
+  timezone           String             @default("Europe/Athens") @db.VarChar(64)
+  platformRole       PlatformRole       @default(USER)
+  status             AccountStatus      @default(ACTIVE)
   /// Super admin and other protected accounts cannot be deleted, suspended or demoted through the API.
-  isProtected  Boolean   @default(false)
-  emailVerifiedAt DateTime? @db.Timestamptz(3)
-  lastLoginAt  DateTime? @db.Timestamptz(3)
+  isProtected        Boolean            @default(false)
+  emailVerifiedAt    DateTime?          @db.Timestamptz(3)
+  lastLoginAt        DateTime?          @db.Timestamptz(3)
   /// TOTP secret encrypted with AES-256-GCM (TOTP_ENCRYPTION_KEY). Never returned by the API.
-  totpSecretEnc String?  @db.VarChar(255)
-  totpEnabledAt DateTime? @db.Timestamptz(3)
+  totpSecretEnc      String?            @db.VarChar(255)
+  totpEnabledAt      DateTime?          @db.Timestamptz(3)
   /// Last accepted TOTP time-step; codes at or before it are rejected (replay protection).
-  totpLastStep  Int?
-  marketingConsentAt DateTime? @db.Timestamptz(3)
+  totpLastStep       Int?
+  marketingConsentAt DateTime?          @db.Timestamptz(3)
   /// Terms version accepted, and when (consent record). Privacy policy version acknowledged with it.
-  termsVersion       String?   @db.VarChar(20)
-  termsAcceptedAt    DateTime? @db.Timestamptz(3)
-  privacyVersion     String?   @db.VarChar(20)
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt    DateTime? @db.Timestamptz(3)
+  termsVersion       String?            @db.VarChar(20)
+  termsAcceptedAt    DateTime?          @db.Timestamptz(3)
+  privacyVersion     String?            @db.VarChar(20)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?          @db.Timestamptz(3)
 
   preference              UserPreference?
   emailVerificationTokens EmailVerificationToken[]
   stripeCustomer          StripeCustomer?
   subscriptions           Subscription[]
-  complimentaryGrants     ComplimentaryGrant[]  @relation("GrantRecipient")
-  grantsGiven             ComplimentaryGrant[]  @relation("GrantIssuer")
+  complimentaryGrants     ComplimentaryGrant[]     @relation("GrantRecipient")
+  grantsGiven             ComplimentaryGrant[]     @relation("GrantIssuer")
   notifications           Notification[]
 
   memberships             HouseholdMember[]
@@ -276,20 +276,20 @@ model User {
 /// Rotating refresh tokens. Only a SHA-256 hash is stored. Reuse of a rotated
 /// token revokes the whole family (theft detection).
 model RefreshToken {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  userId      String    @db.Uuid
-  familyId    String    @db.Uuid
-  tokenHash   String    @unique @db.Char(64)
-  expiresAt   DateTime  @db.Timestamptz(3)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
-  rotatedAt   DateTime? @db.Timestamptz(3)
-  revokedAt   DateTime? @db.Timestamptz(3)
-  userAgent   String?   @db.VarChar(255)
-  replacedById String?  @db.Uuid
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @db.Uuid
+  familyId     String    @db.Uuid
+  tokenHash    String    @unique @db.Char(64)
+  expiresAt    DateTime  @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt    DateTime? @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  userAgent    String?   @db.VarChar(255)
+  replacedById String?   @db.Uuid
   /// "Remember me": long-lived persistent cookie; otherwise a session cookie with a short server TTL.
-  rememberMe  Boolean   @default(true)
+  rememberMe   Boolean   @default(true)
   /// True when this session completed TOTP verification (required for admin access).
-  mfaVerified Boolean   @default(false)
+  mfaVerified  Boolean   @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -315,40 +315,40 @@ model PasswordResetToken {
 // ---------------------------------------------------------------------------
 
 model Household {
-  id                     String    @id @default(uuid(7)) @db.Uuid
-  name                   String    @db.VarChar(60)
-  timezone               String    @default("Europe/Athens") @db.VarChar(64)
-  currency               String    @default("EUR") @db.Char(3)
-  expiringSoonDays       Int       @default(3)
-  defaultShoppingListId  String?   @unique @db.Uuid
-  defaultStorageLocationId String? @db.Uuid
-  createdAt              DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt              DateTime  @updatedAt @db.Timestamptz(3)
-  deletedAt              DateTime? @db.Timestamptz(3)
+  id                       String    @id @default(uuid(7)) @db.Uuid
+  name                     String    @db.VarChar(60)
+  timezone                 String    @default("Europe/Athens") @db.VarChar(64)
+  currency                 String    @default("EUR") @db.Char(3)
+  expiringSoonDays         Int       @default(3)
+  defaultShoppingListId    String?   @unique @db.Uuid
+  defaultStorageLocationId String?   @db.Uuid
+  createdAt                DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt                DateTime? @db.Timestamptz(3)
 
-  members            HouseholdMember[]
-  invitations        HouseholdInvitation[]
-  householdProducts  HouseholdProduct[]
-  storageLocations   StorageLocation[]
-  inventoryBatches   InventoryBatch[]
-  transactions       InventoryTransaction[]
-  shoppingLists      ShoppingList[]       @relation("HouseholdLists")
-  defaultShoppingList ShoppingList?       @relation("DefaultList", fields: [defaultShoppingListId], references: [id], onDelete: SetNull)
-  shoppingSessions   ShoppingSession[]
-  consumptionEvents  ConsumptionEvent[]
-  wasteEvents        WasteEvent[]
-  replenishmentRules ReplenishmentRule[]
-  notificationJobs   NotificationJob[]
-  ocrScans           OcrScanHistory[]
-  activities         HouseholdActivity[]
-  syncOperations     SyncOperation[]
-  supermarkets       Supermarket[]
-  barcodes           ProductBarcode[]
-  subscriptions      Subscription[]
-  budgets            Budget[]
-  recipes            Recipe[]
-  mealPlanEntries    MealPlanEntry[]
-  notifications      Notification[]
+  members             HouseholdMember[]
+  invitations         HouseholdInvitation[]
+  householdProducts   HouseholdProduct[]
+  storageLocations    StorageLocation[]
+  inventoryBatches    InventoryBatch[]
+  transactions        InventoryTransaction[]
+  shoppingLists       ShoppingList[]         @relation("HouseholdLists")
+  defaultShoppingList ShoppingList?          @relation("DefaultList", fields: [defaultShoppingListId], references: [id], onDelete: SetNull)
+  shoppingSessions    ShoppingSession[]
+  consumptionEvents   ConsumptionEvent[]
+  wasteEvents         WasteEvent[]
+  replenishmentRules  ReplenishmentRule[]
+  notificationJobs    NotificationJob[]
+  ocrScans            OcrScanHistory[]
+  activities          HouseholdActivity[]
+  syncOperations      SyncOperation[]
+  supermarkets        Supermarket[]
+  barcodes            ProductBarcode[]
+  subscriptions       Subscription[]
+  budgets             Budget[]
+  recipes             Recipe[]
+  mealPlanEntries     MealPlanEntry[]
+  notifications       Notification[]
 }
 
 model HouseholdMember {
@@ -368,21 +368,21 @@ model HouseholdMember {
 /// Single-use-per-member invitation codes. Only the hash is stored; the plain
 /// code is shown once to the inviter.
 model HouseholdInvitation {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  householdId String    @db.Uuid
-  createdById String    @db.Uuid
-  codeHash    String    @unique @db.Char(64)
+  id           String        @id @default(uuid(7)) @db.Uuid
+  householdId  String        @db.Uuid
+  createdById  String        @db.Uuid
+  codeHash     String        @unique @db.Char(64)
   /// Optional addressee for e-mail invitations. Acceptance is then restricted to this e-mail.
-  email       String?   @db.VarChar(254)
-  role        HouseholdRole @default(MEMBER)
-  expiresAt   DateTime  @db.Timestamptz(3)
-  maxUses     Int       @default(1)
-  useCount    Int       @default(0)
-  revokedAt   DateTime? @db.Timestamptz(3)
-  acceptedAt  DateTime? @db.Timestamptz(3)
-  acceptedById String?  @db.Uuid
-  lastSentAt  DateTime? @db.Timestamptz(3)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  email        String?       @db.VarChar(254)
+  role         HouseholdRole @default(MEMBER)
+  expiresAt    DateTime      @db.Timestamptz(3)
+  maxUses      Int           @default(1)
+  useCount     Int           @default(0)
+  revokedAt    DateTime?     @db.Timestamptz(3)
+  acceptedAt   DateTime?     @db.Timestamptz(3)
+  acceptedById String?       @db.Uuid
+  lastSentAt   DateTime?     @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   createdBy User      @relation("InvitationCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
@@ -406,25 +406,27 @@ model ProductCategory {
 
 /// Global product facts (from Open Food Facts or user creation). Never contains household data.
 model Product {
-  id           String              @id @default(uuid(7)) @db.Uuid
-  name         String              @db.VarChar(120)
-  brand        String?             @db.VarChar(80)
-  categoryCode ProductCategoryCode @default(OTHER)
-  imageUrl     String?             @db.VarChar(1024)
-  packageSize  String?             @db.VarChar(40)
-  source       String              @default("USER") @db.VarChar(20) // USER | OPEN_FOOD_FACTS
+  id              String              @id @default(uuid(7)) @db.Uuid
+  name            String              @db.VarChar(120)
+  brand           String?             @db.VarChar(80)
+  categoryCode    ProductCategoryCode @default(OTHER)
+  imageUrl        String?             @db.VarChar(1024)
+  packageSize     String?             @db.VarChar(40)
+  source          String              @default("USER") @db.VarChar(20) // USER | OPEN_FOOD_FACTS
   /// Open Food Facts data, stored as published (per 100 g/ml). Never estimated or filled in by us.
   nutrition       Json?
-  nutriScore      String?   @db.VarChar(1)
+  nutriScore      String?             @db.VarChar(1)
   novaGroup       Int?
-  /** EU allergen codes, e.g. milk, gluten (from OFF tags en:milk). */
-  allergens       String[]  @default([])
-  traces          String[]  @default([])
-  ingredientsText String?   @db.Text
-  offLastModified DateTime? @db.Timestamptz(3)
-  fetchedAt       DateTime? @db.Timestamptz(3)
-  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  /**
+   * EU allergen codes, e.g. milk, gluten (from OFF tags en:milk).
+   */
+  allergens       String[]            @default([])
+  traces          String[]            @default([])
+  ingredientsText String?             @db.Text
+  offLastModified DateTime?           @db.Timestamptz(3)
+  fetchedAt       DateTime?           @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
 
   category          ProductCategory    @relation(fields: [categoryCode], references: [code])
   barcodes          ProductBarcode[]
@@ -470,10 +472,10 @@ model HouseholdProduct {
   createdAt                DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
 
-  household              Household           @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  product                Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
-  category               ProductCategory     @relation(fields: [categoryCode], references: [code])
-  defaultStorageLocation StorageLocation?    @relation(fields: [defaultStorageLocationId], references: [id], onDelete: SetNull)
+  household              Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  product                Product?              @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category               ProductCategory       @relation(fields: [categoryCode], references: [code])
+  defaultStorageLocation StorageLocation?      @relation(fields: [defaultStorageLocationId], references: [id], onDelete: SetNull)
   batches                InventoryBatch[]
   listItems              ShoppingListItem[]
   sessionItems           ShoppingSessionItem[]
@@ -521,29 +523,29 @@ model StorageLocation {
 
 /// One physical purchase unit group with its own expiration date. Never merged.
 model InventoryBatch {
-  id                 String              @id @default(uuid(7)) @db.Uuid
-  householdId        String              @db.Uuid
-  householdProductId String              @db.Uuid
-  storageLocationId  String?             @db.Uuid
-  quantity           Decimal             @db.Decimal(12, 3)
-  initialQuantity    Decimal             @db.Decimal(12, 3)
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  householdId        String             @db.Uuid
+  householdProductId String             @db.Uuid
+  storageLocationId  String?            @db.Uuid
+  quantity           Decimal            @db.Decimal(12, 3)
+  initialQuantity    Decimal            @db.Decimal(12, 3)
   unit               Unit
-  purchasedOn        DateTime?           @db.Date
-  expiresOn          DateTime?           @db.Date
-  expirationType     ExpirationDateType  @default(UNSPECIFIED)
+  purchasedOn        DateTime?          @db.Date
+  expiresOn          DateTime?          @db.Date
+  expirationType     ExpirationDateType @default(UNSPECIFIED)
   expirationSource   ExpirationSource?
   /// True while waiting in the pending expiration-date queue.
-  expirationPending  Boolean             @default(false)
-  openedOn           DateTime?           @db.Date
+  expirationPending  Boolean            @default(false)
+  openedOn           DateTime?          @db.Date
   priceCents         Int?
-  state              BatchState          @default(ACTIVE)
-  consumedAt         DateTime?           @db.Timestamptz(3)
-  discardedAt        DateTime?           @db.Timestamptz(3)
-  sessionItemId      String?             @unique @db.Uuid // idempotent checkout link
+  state              BatchState         @default(ACTIVE)
+  consumedAt         DateTime?          @db.Timestamptz(3)
+  discardedAt        DateTime?          @db.Timestamptz(3)
+  sessionItemId      String?            @unique @db.Uuid // idempotent checkout link
   /// Optimistic concurrency: incremented on every write; clients send the version they saw.
-  version            Int                 @default(1)
-  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  version            Int                @default(1)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
 
   household        Household              @relation(fields: [householdId], references: [id], onDelete: Cascade)
   householdProduct HouseholdProduct       @relation(fields: [householdProductId], references: [id], onDelete: Cascade)
@@ -560,23 +562,23 @@ model InventoryBatch {
 
 /// Append-only audit log of every quantity change. Sum of deltas per batch = batch.quantity.
 model InventoryTransaction {
-  id               String                   @id @default(uuid(7)) @db.Uuid
-  householdId      String                   @db.Uuid
-  batchId          String                   @db.Uuid
-  userId           String?                  @db.Uuid
-  type             InventoryTransactionType
-  quantityDelta    Decimal                  @db.Decimal(12, 3)
-  fromLocationId   String?                  @db.Uuid
-  toLocationId     String?                  @db.Uuid
-  reversesId       String?                  @unique @db.Uuid // UNDO points to the transaction it reverses
-  operationId      String?                  @db.Uuid         // client op id for idempotency
-  note             String?                  @db.VarChar(280)
-  createdAt        DateTime                 @default(now()) @db.Timestamptz(3)
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  householdId    String                   @db.Uuid
+  batchId        String                   @db.Uuid
+  userId         String?                  @db.Uuid
+  type           InventoryTransactionType
+  quantityDelta  Decimal                  @db.Decimal(12, 3)
+  fromLocationId String?                  @db.Uuid
+  toLocationId   String?                  @db.Uuid
+  reversesId     String?                  @unique @db.Uuid // UNDO points to the transaction it reverses
+  operationId    String?                  @db.Uuid // client op id for idempotency
+  note           String?                  @db.VarChar(280)
+  createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
 
-  household Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
-  batch     InventoryBatch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  user      User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
-  reverses  InventoryTransaction? @relation("Undo", fields: [reversesId], references: [id], onDelete: SetNull)
+  household  Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  batch      InventoryBatch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user       User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reverses   InventoryTransaction? @relation("Undo", fields: [reversesId], references: [id], onDelete: SetNull)
   reversedBy InventoryTransaction? @relation("Undo")
 
   @@index([householdId, createdAt])
@@ -676,28 +678,28 @@ model ShoppingList {
 }
 
 model ShoppingListItem {
-  id                 String                @id @default(uuid(7)) @db.Uuid
-  householdId        String                @db.Uuid
-  listId             String                @db.Uuid
-  householdProductId String?               @db.Uuid
-  name               String                @db.VarChar(120)
-  categoryCode       ProductCategoryCode   @default(OTHER)
-  quantity           Decimal               @default(1) @db.Decimal(12, 3)
-  unit               Unit                  @default(PIECE)
-  note               String?               @db.VarChar(280)
+  id                  String                @id @default(uuid(7)) @db.Uuid
+  householdId         String                @db.Uuid
+  listId              String                @db.Uuid
+  householdProductId  String?               @db.Uuid
+  name                String                @db.VarChar(120)
+  categoryCode        ProductCategoryCode   @default(OTHER)
+  quantity            Decimal               @default(1) @db.Decimal(12, 3)
+  unit                Unit                  @default(PIECE)
+  note                String?               @db.VarChar(280)
   /// Estimated unit-line price (user-entered or remembered from the last purchase). Never invented.
   estimatedPriceCents Int?
   /// Price actually paid, entered while shopping.
-  actualPriceCents   Int?
-  position           Int                   @default(0)
-  state              ShoppingListItemState @default(PENDING)
-  source             ItemSource            @default(MANUAL)
-  purchasedAt        DateTime?             @db.Timestamptz(3)
-  purchasedById      String?               @db.Uuid
-  addedById          String?               @db.Uuid
-  version            Int                   @default(1)
-  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime              @updatedAt @db.Timestamptz(3)
+  actualPriceCents    Int?
+  position            Int                   @default(0)
+  state               ShoppingListItemState @default(PENDING)
+  source              ItemSource            @default(MANUAL)
+  purchasedAt         DateTime?             @db.Timestamptz(3)
+  purchasedById       String?               @db.Uuid
+  addedById           String?               @db.Uuid
+  version             Int                   @default(1)
+  createdAt           DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime              @updatedAt @db.Timestamptz(3)
 
   list             ShoppingList          @relation(fields: [listId], references: [id], onDelete: Cascade)
   householdProduct HouseholdProduct?     @relation(fields: [householdProductId], references: [id], onDelete: SetNull)
@@ -710,21 +712,21 @@ model ShoppingListItem {
 
 /// One trip to the store. Checkout moves it IN_PROGRESS → REVIEW → COMPLETED exactly once.
 model ShoppingSession {
-  id             String               @id @default(uuid(7)) @db.Uuid
-  householdId    String               @db.Uuid
-  listId         String?              @db.Uuid
-  supermarketId  String?              @db.Uuid
-  completedById  String?              @db.Uuid
-  state          ShoppingSessionState @default(IN_PROGRESS)
-  startedAt      DateTime             @default(now()) @db.Timestamptz(3)
-  completedAt    DateTime?            @db.Timestamptz(3)
-  totalCents     Int?
-  receiptImageKey String?             @db.VarChar(255)
+  id                   String               @id @default(uuid(7)) @db.Uuid
+  householdId          String               @db.Uuid
+  listId               String?              @db.Uuid
+  supermarketId        String?              @db.Uuid
+  completedById        String?              @db.Uuid
+  state                ShoppingSessionState @default(IN_PROGRESS)
+  startedAt            DateTime             @default(now()) @db.Timestamptz(3)
+  completedAt          DateTime?            @db.Timestamptz(3)
+  totalCents           Int?
+  receiptImageKey      String?              @db.VarChar(255)
   /// Client-generated key; a retried checkout with the same key is a no-op.
-  checkoutKey    String?              @unique @db.Uuid
+  checkoutKey          String?              @unique @db.Uuid
   /// True when the total was typed by a member (e.g. from the receipt) rather than summed from item prices.
-  totalEnteredManually Boolean        @default(false)
-  note           String?              @db.VarChar(120)
+  totalEnteredManually Boolean              @default(false)
+  note                 String?              @db.VarChar(120)
 
   household   Household             @relation(fields: [householdId], references: [id], onDelete: Cascade)
   list        ShoppingList?         @relation(fields: [listId], references: [id], onDelete: SetNull)
@@ -762,18 +764,18 @@ model ShoppingSessionItem {
 // ---------------------------------------------------------------------------
 
 model NotificationPreference {
-  id                   String   @id @default(uuid(7)) @db.Uuid
-  userId               String   @db.Uuid
-  householdId          String   @db.Uuid
-  expiryRemindersOn    Boolean  @default(true)
-  reminderDays         Int[]    @default([7, 3, 1, 0])
-  dailyDigestOn        Boolean  @default(true)
-  digestTime           String   @default("09:00") @db.VarChar(5)
-  lowStockOn           Boolean  @default(true)
-  shoppingRemindersOn  Boolean  @default(true)
-  quietHoursStart      String?  @default("22:00") @db.VarChar(5)
-  quietHoursEnd        String?  @default("08:00") @db.VarChar(5)
-  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  userId              String   @db.Uuid
+  householdId         String   @db.Uuid
+  expiryRemindersOn   Boolean  @default(true)
+  reminderDays        Int[]    @default([7, 3, 1, 0])
+  dailyDigestOn       Boolean  @default(true)
+  digestTime          String   @default("09:00") @db.VarChar(5)
+  lowStockOn          Boolean  @default(true)
+  shoppingRemindersOn Boolean  @default(true)
+  quietHoursStart     String?  @default("22:00") @db.VarChar(5)
+  quietHoursEnd       String?  @default("08:00") @db.VarChar(5)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1023,13 +1025,13 @@ model ComplimentaryGrant {
 
 /// Stripe webhook idempotency ledger.
 model BillingEvent {
-  id          String   @id @db.VarChar(255) // Stripe event id (evt_...)
-  type        String   @db.VarChar(100)
-  livemode    Boolean
-  stripeCreatedAt DateTime @db.Timestamptz(3)
-  receivedAt  DateTime @default(now()) @db.Timestamptz(3)
-  processedAt DateTime? @db.Timestamptz(3)
-  error       String?  @db.VarChar(1000)
+  id              String    @id @db.VarChar(255) // Stripe event id (evt_...)
+  type            String    @db.VarChar(100)
+  livemode        Boolean
+  stripeCreatedAt DateTime  @db.Timestamptz(3)
+  receivedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt     DateTime? @db.Timestamptz(3)
+  error           String?   @db.VarChar(1000)
 
   @@index([type, receivedAt])
 }
@@ -1039,7 +1041,7 @@ model PaymentRecord {
   userId                String?       @db.Uuid
   stripeInvoiceId       String        @unique @db.VarChar(255)
   stripeSubscriptionId  String?       @db.VarChar(255)
-  stripePaymentIntentId        String?       @db.VarChar(255)
+  stripePaymentIntentId String?       @db.VarChar(255)
   amountCents           Int
   amountRefundedCents   Int           @default(0)
   taxCents              Int?
@@ -1057,15 +1059,15 @@ model PaymentRecord {
 }
 
 model PayoutRecord {
-  id             String   @id @db.VarChar(255) // po_...
+  id             String    @id @db.VarChar(255) // po_...
   amountCents    Int
-  currency       String   @db.Char(3)
-  status         String   @db.VarChar(30)
+  currency       String    @db.Char(3)
+  status         String    @db.VarChar(30)
   arrivalDate    DateTime? @db.Timestamptz(3)
-  failureMessage String?  @db.VarChar(500)
+  failureMessage String?   @db.VarChar(500)
   livemode       Boolean
-  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
 }
 
 // ---------------------------------------------------------------------------
@@ -1133,15 +1135,15 @@ model Budget {
 }
 
 model Recipe {
-  id               String   @id @default(uuid(7)) @db.Uuid
-  householdId      String   @db.Uuid
-  title            String   @db.VarChar(120)
-  servings         Int      @default(2)
-  prepMinutes      Int?
-  instructions     String?  @db.Text
-  createdById      String?  @db.Uuid
-  createdAt        DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  id           String   @id @default(uuid(7)) @db.Uuid
+  householdId  String   @db.Uuid
+  title        String   @db.VarChar(120)
+  servings     Int      @default(2)
+  prepMinutes  Int?
+  instructions String?  @db.Text
+  createdById  String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
   household   Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
   ingredients RecipeIngredient[]
@@ -1151,13 +1153,13 @@ model Recipe {
 }
 
 model RecipeIngredient {
-  id        String              @id @default(uuid(7)) @db.Uuid
-  recipeId  String              @db.Uuid
-  name      String              @db.VarChar(120)
-  quantity  Decimal?            @db.Decimal(12, 3)
-  unit      Unit?
-  category  ProductCategoryCode @default(OTHER)
-  position  Int                 @default(0)
+  id       String              @id @default(uuid(7)) @db.Uuid
+  recipeId String              @db.Uuid
+  name     String              @db.VarChar(120)
+  quantity Decimal?            @db.Decimal(12, 3)
+  unit     Unit?
+  category ProductCategoryCode @default(OTHER)
+  position Int                 @default(0)
 
   recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 }
@@ -1199,4 +1201,75 @@ model PushSubscription {
 model BarcodeMiss {
   code      String   @id @db.VarChar(32)
   checkedAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+// ---------------------------------------------------------------- Supermarket price comparison
+// National catalogue of supermarket shelf prices, imported from an outside dataset
+// (see docs/PRICE_COMPARISON.md). Not household data: shared by everyone, read-only to users.
+
+/// A supermarket chain (Σκλαβενίτης, ΑΒ, Lidl…), identified by a stable code.
+model PriceChain {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @unique @db.VarChar(40)
+  name      String   @db.VarChar(80)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  quotes PriceQuote[]
+}
+
+/// One product as the dataset describes it. Barcode when the source has one; otherwise matched by name.
+model PriceProduct {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  source         String              @db.VarChar(40)
+  /// The source's own product id (or a stable hash of name + brand + size when it has none).
+  sourceKey      String              @db.VarChar(160)
+  name           String              @db.VarChar(200)
+  /// Lower-case, accent-free, tokenised name used for matching.
+  normalizedName String              @db.VarChar(200)
+  brand          String?             @db.VarChar(80)
+  barcode        String?             @db.VarChar(32)
+  categoryCode   ProductCategoryCode @default(OTHER)
+  /// Package size in grams, millilitres or pieces (sizeUnit), parsed from the source.
+  sizeAmount     Decimal?            @db.Decimal(12, 3)
+  sizeUnit       String?             @db.VarChar(8)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+
+  quotes PriceQuote[]
+
+  @@unique([source, sourceKey])
+  @@index([barcode])
+  @@index([categoryCode])
+}
+
+/// The latest known shelf price of a product at a chain.
+model PriceQuote {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  productId  String   @db.Uuid
+  chainId    String   @db.Uuid
+  priceCents Int
+  /// The date the source says this price applied.
+  observedOn DateTime @db.Date
+  importId   String?  @db.Uuid
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  product PriceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  chain   PriceChain   @relation(fields: [chainId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, chainId])
+  @@index([chainId])
+}
+
+/// One run of the price import (who/what/when), for the "prices as of" line and troubleshooting.
+model PriceImport {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  source      String    @db.VarChar(40)
+  attribution String    @db.VarChar(200)
+  fileName    String?   @db.VarChar(200)
+  rows        Int
+  products    Int
+  quotes      Int
+  skipped     Int
+  latestOn    DateTime? @db.Date
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
 }

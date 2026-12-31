@@ -28,6 +28,9 @@ export class ApiError extends Error {
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Send this text as-is (e.g. a CSV file) instead of a JSON body. */
+  rawBody?: string;
+  contentType?: string;
   token?: string | null;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -48,10 +51,10 @@ export async function rawRequest<T>(path: string, opts: RequestOptions = {}): Pr
         'X-Requested-With': 'freshhome',
         // Native apps keep the refresh token in the Keychain; browsers get an httpOnly cookie instead.
         ...(isWeb ? {} : { 'X-Token-Transport': 'body' }),
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(opts.rawBody !== undefined ? { 'Content-Type': opts.contentType ?? 'text/plain' } : opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.rawBody !== undefined ? opts.rawBody : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       credentials: isWeb ? 'include' : 'omit',
       signal: controller.signal,
     });

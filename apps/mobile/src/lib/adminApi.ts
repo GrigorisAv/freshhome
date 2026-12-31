@@ -106,8 +106,41 @@ const qs = (o: Record<string, string | number | undefined>) =>
     .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
     .join('&');
 
+export interface PriceImportRow {
+  id: string;
+  source: string;
+  attribution: string;
+  fileName: string | null;
+  rows: number;
+  products: number;
+  quotes: number;
+  skipped: number;
+  latestOn: string | null;
+  createdAt: string;
+}
+export interface PriceStatus {
+  chains: number;
+  products: number;
+  quotes: number;
+  pricesAsOf: string | null;
+  imports: PriceImportRow[];
+}
+export interface PriceImportResult {
+  rows: number;
+  products: number;
+  quotes: number;
+  chains: number;
+  skipped: number;
+  problems: string[];
+  latestOn: string | null;
+  columns: Record<string, string>;
+}
+
 export const adminApi = {
   overview: () => request<AdminOverview>('/admin/overview'),
+  priceStatus: () => request<PriceStatus>('/admin/price-import'),
+  importPrices: (csv: string, q: { source: string; attribution: string; fileName: string }) =>
+    request<PriceImportResult>(`/admin/price-import?${qs(q)}`, { method: 'POST', rawBody: csv, contentType: 'text/csv', timeoutMs: 180_000 }),
   users: (q: { search?: string; status?: string; access?: string; page: number; pageSize?: number }) =>
     request<Paged<AdminUserRow>>(`/admin/users?${qs({ ...q, pageSize: q.pageSize ?? 25 })}`),
   user: (id: string) => request<AdminUserDetail>(`/admin/users/${id}`),

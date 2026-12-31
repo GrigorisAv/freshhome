@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  PriceComparisonDto,
   AddItemInput,
   AddItemResult,
   ItemSuggestionDto,
@@ -27,6 +28,7 @@ export const listsApi = {
   lists: (householdId: string) => request<ListSummaryDto[]>(`/households/${householdId}/lists`),
   create: (householdId: string, name: string) => request<ListSummaryDto>(`/households/${householdId}/lists`, { method: 'POST', body: { name } }),
   get: (listId: string) => request<ListDetailDto>(`/lists/${listId}`),
+  priceComparison: (listId: string) => request<PriceComparisonDto>(`/lists/${listId}/price-comparison`),
   duplicate: (listId: string, name: string) => request<ListSummaryDto>(`/lists/${listId}/duplicate`, { method: 'POST', body: { name } }),
   addItem: (listId: string, body: AddItemInput) => request<AddItemResult>(`/lists/${listId}/items`, { method: 'POST', body }),
   updateItem: (itemId: string, body: UpdateItemInput) => request<ListItemDto>(`/list-items/${itemId}`, { method: 'PATCH', body }),

@@ -2,7 +2,20 @@
 
 _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override the earlier iOS/App Store plan._
 
-## Latest round: private app, no subscriptions (owner decision) ✅
+## Latest round: supermarket price comparison ✅ (waiting for real price data)
+
+- **Owner request:** see which supermarket is cheapest for the whole list, with similar products suggested when a store doesn't have an item. Details: docs/PRICE_COMPARISON.md.
+- **Data:** the owner chose to ask Data for Greece (weekly dataset built from PosoKanei.gov.gr). The request e-mail was drafted in the owner's Gmail on 31/12/2026. Until their file arrives, no real prices are loaded.
+- **Built (works with any CSV of the same shape):**
+  - Tables `PriceChain`, `PriceProduct`, `PriceQuote`, `PriceImport` (migration `20261231120000_price_comparison`, additive).
+  - Import from the **admin panel** (Τιμές σούπερ μάρκετ: upload a CSV in the browser; audited) or from a terminal (`npm run prices:import`). It accepts Greek or English column names, `,` or `;`, and `1,59` or `1.59`. Bad rows are reported. The newest price wins, and an older file never overwrites it.
+  - Matching in `packages/shared/src/prices.ts`: Greek-aware words, plurals and sizes; barcode → exact; otherwise the best name match sold by the most chains; substitutes from the same aisle with a similar name and size; median estimates for missing items; chains missing more than half the items are not ranked.
+  - `GET /lists/:listId/price-comparison` (household readers only).
+  - PWA: a «Πού βγαίνει φθηνότερα;» card on the list. The comparison screen shows the cheapest chain and the saving, ranked chains with exact/similar/missing counts, the lines on tap with badges, items not found, and the source and date.
+- **Tests:** 10 unit tests (shared) and 6 API tests: import, newest-price rule, comparison, access, and admin upload (others get 404). In total 123 API + 93 shared pass; typecheck clean.
+- **Verified in the browser** with the invented sample file (local only): Lidl cheapest at 10,38 € with a feta substitute, «Ταχίνι» not found, and the admin upload with skipped-row reporting.
+
+## Earlier round: private app, no subscriptions (owner decision) ✅
 
 - **Owner decision (31/12/2026):** FreshHome is a personal or family app. No subscription plans, no payments. Sign-up is invite-only.
 - **`BILLING_ENABLED`** (default `false`), with `FREE_MEMBER_LIMIT` (default 10). With billing off:
@@ -434,7 +447,7 @@ _Last updated: 30/11/2026. The SaaS/PWA requirements (see SAAS_PLAN.md) override
 
 Next:
 1. Invite the owner's wife by e-mail (Οικογένεια → Πρόσκληση). Check that admin → Ρυθμίσεις → "Εγγραφές" is **off** (it may have been saved as on earlier).
-2. **Supermarket price comparison** (owner request): cheapest supermarket for the whole list, plus suggested substitutes when a store lacks an item. Blocked on a data source: PosoKanei.gov.gr refuses automated access; Data for Greece shares its weekly PosoKanei-based dataset on request; a community dataset exists with an unclear licence.
+2. **Supermarket price comparison:** built. Waiting for Data for Greece's reply. When their file arrives, upload it in admin → Τιμές σούπερ μάρκετ (adjust the column names in `price-import.service.ts` if theirs differ).
 3. Family testing on real phones; business details in admin → Ρυθμίσεις → Νομικά; simplify the Terms (no subscriptions).
 
 Before others use it: a domain (verify in Brevo with SPF/DKIM/DMARC, set `MAIL_FROM`, add a custom domain in Railway), lawyer review of the legal texts, and new secrets for a production environment (the staging secrets were shown in a chat).

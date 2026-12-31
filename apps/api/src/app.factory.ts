@@ -42,6 +42,8 @@ export async function createApp(env: Env, options: { logger?: boolean } = {}): P
     }),
   );
   app.useBodyParser('json', { limit: '256kb' });
+  // Price files uploaded by the administrator (admin → Τιμές). Only parsed for text/csv requests.
+  app.useBodyParser('text', { type: 'text/csv', limit: '30mb' });
   const origins = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   // The PWA is same-origin in production; CORS only matters for the local Expo dev server.
   app.enableCors({ origin: origins.length ? origins : env.NODE_ENV !== 'production', credentials: true });
